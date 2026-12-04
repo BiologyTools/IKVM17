@@ -1,0 +1,105 @@
+<class xmlns="http://ikvm.net/schemas/mapxml">
+    <implements class="java.lang.constant.Constable" />
+    <implements class="java.lang.constant.ConstantDesc" />
+    <attribute type="IKVM.Attributes.SignatureAttribute" sig="(Ljava.lang.String;)V">
+        <parameter>Ljava/lang/Object;Ljava/io/Serializable;Ljava/lang/Comparable&lt;Ljava/lang/String;&gt;;Ljava/lang/CharSequence;Ljava/lang/constant/Constable;Ljava/lang/constant/ConstantDesc;</parameter>
+    </attribute>
+    <method name="strip" sig="()Ljava.lang.String;" modifiers="public">
+        <redirect class="java.lang.StringInterop" sig="(Ljava.lang.String;)Ljava.lang.String;" />
+    </method>
+    <method name="stripLeading" sig="()Ljava.lang.String;" modifiers="public">
+        <redirect class="java.lang.StringInterop" sig="(Ljava.lang.String;)Ljava.lang.String;" />
+    </method>
+    <method name="stripTrailing" sig="()Ljava.lang.String;" modifiers="public">
+        <redirect class="java.lang.StringInterop" sig="(Ljava.lang.String;)Ljava.lang.String;" />
+    </method>
+    <method name="lines" sig="()Ljava.util.stream.Stream;" modifiers="public">
+        <attribute type="IKVM.Attributes.SignatureAttribute" sig="(Ljava.lang.String;)V">
+            <parameter>()Ljava/util/stream/Stream&lt;Ljava/lang/String;&gt;;</parameter>
+        </attribute>
+        <redirect class="java.lang.StringInterop" sig="(Ljava.lang.String;)Ljava.util.stream.Stream;" />
+    </method>
+    <method name="indent" sig="(I)Ljava.lang.String;" modifiers="public">
+        <parameter name="n" />
+        <redirect class="java.lang.StringInterop" sig="(Ljava.lang.String;I)Ljava.lang.String;" />
+    </method>
+    <method name="stripIndent" sig="()Ljava.lang.String;" modifiers="public">
+        <redirect class="java.lang.StringInterop" sig="(Ljava.lang.String;)Ljava.lang.String;" />
+    </method>
+    <method name="translateEscapes" sig="()Ljava.lang.String;" modifiers="public">
+        <redirect class="java.lang.StringInterop" sig="(Ljava.lang.String;)Ljava.lang.String;" />
+    </method>
+    <method name="formatted" sig="([Ljava.lang.Object;)Ljava.lang.String;" modifiers="public varargs">
+        <parameter name="args">
+            <attribute type="System.ParamArrayAttribute" sig="()V" />
+        </parameter>
+        <redirect class="java.lang.StringHelper" name="format" sig="(Ljava.lang.String;[Ljava.lang.Object;)Ljava.lang.String;" />
+    </method>
+    <method name="transform" sig="(Ljava.util.function.Function;)Ljava.lang.Object;" modifiers="public" nonullcheck="false">
+        <parameter name="f" />
+        <attribute type="IKVM.Attributes.SignatureAttribute" sig="(Ljava.lang.String;)V">
+            <parameter>&lt;R:Ljava/lang/Object;&gt;(Ljava/util/function/Function&lt;-Ljava/lang/String;+TR;&gt;;)TR;</parameter>
+        </attribute>
+        <redirect class="java.lang.StringInterop" sig="(Ljava.lang.String;Ljava.util.function.Function;)Ljava.lang.Object;" />
+    </method>
+    <method name="describeConstable" sig="()Ljava.util.Optional;" modifiers="public">
+        <attribute type="IKVM.Attributes.SignatureAttribute" sig="(Ljava.lang.String;)V">
+            <parameter>()Ljava/util/Optional&lt;Ljava/lang/String;&gt;;</parameter>
+        </attribute>
+        <redirect class="java.util.Optional" name="of" sig="(Ljava.lang.Object;)Ljava.util.Optional;" />
+    </method>
+    <method name="resolveConstantDesc" sig="(Ljava.lang.invoke.MethodHandles$Lookup;)Ljava.lang.String;" modifiers="public" nonullcheck="false">
+        <parameter name="lookup" />
+        <body>
+            <ldarg_0 />
+            <ret />
+        </body>
+    </method>
+    <method name="resolveConstantDesc" sig="(Ljava.lang.invoke.MethodHandles$Lookup;)Ljava.lang.Object;" modifiers="public bridge synthetic" nonullcheck="false">
+        <parameter name="lookup" />
+        <throws class="java.lang.ReflectiveOperationException" />
+        <body>
+            <ldarg_0 />
+            <ret />
+        </body>
+    </method>
+    <method name="valueOfCodePoint" sig="(I)Ljava.lang.String;" modifiers="static">
+        <redirect class="java.lang.StringInterop" />
+    </method>
+    <method name="indexOf" sig="([BBILjava.lang.String;I)I" modifiers="static">
+        <redirect class="java.lang.StringInterop" />
+    </method>
+    <method name="lastIndexOf" sig="([BBILjava.lang.String;I)I" modifiers="static">
+        <redirect class="java.lang.StringInterop" />
+    </method>
+    <method name="repeat" sig="(I)Ljava.lang.String;" modifiers="public">
+        <redirect class="java.lang.StringInterop" sig="(Ljava.lang.String;I)Ljava.lang.String;" />
+    </method>
+    <method name="getBytes" sig="([BIIBI)V" modifiers="">
+        <redirect class="java.lang.StringInterop" sig="(Ljava.lang.String;[BIIBI)V" />
+    </method>
+    <method name="isLatin1" sig="()Z" modifiers="">
+        <body>
+            <ldc_i4_0 />
+            <ret />
+        </body>
+    </method>
+    <method name="join" sig="(Ljava.lang.String;Ljava.lang.String;Ljava.lang.String;[Ljava.lang.String;I)Ljava.lang.String;" modifiers="static">
+        <redirect class="java.lang.StringInterop" />
+    </method>
+    <method name="newStringNoRepl" sig="([BLjava.nio.charset.Charset;)Ljava.lang.String;" modifiers="static">
+        <redirect class="java.lang.StringInterop" />
+    </method>
+    <method name="newStringUTF8NoRepl" sig="([BII)Ljava.lang.String;" modifiers="static">
+        <redirect class="java.lang.StringInterop" />
+    </method>
+    <method name="getBytesNoRepl" sig="(Ljava.lang.String;Ljava.nio.charset.Charset;)[B" modifiers="static">
+        <redirect class="java.lang.StringInterop" />
+    </method>
+    <method name="getBytesUTF8NoRepl" sig="(Ljava.lang.String;)[B" modifiers="static">
+        <redirect class="java.lang.StringInterop" />
+    </method>
+    <method name="decodeASCII" sig="([BI[CII)I" modifiers="static">
+        <redirect class="java.lang.StringInterop" />
+    </method>
+</class>

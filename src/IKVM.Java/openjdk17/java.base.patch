@@ -1,0 +1,1754 @@
+diff --git a/java/io/FileDescriptor.java b/java/io/FileDescriptor.java
+--- a/java/io/FileDescriptor.java
++++ b/java/io/FileDescriptor.java
+@@ -50,6 +50,10 @@
+     private int fd;
+ 
+     private long handle;
++
++    // IKVM uses a managed stream for descriptors backed by its virtual filesystem.
++    @cli.IKVM.Attributes.HideFromJavaAttribute.Annotation
++    private volatile cli.System.IO.Stream stream;
+ 
+     private Closeable parent;
+     private List<Closeable> otherParents;
+diff --git a/java/lang/Class.java b/java/lang/Class.java
+--- a/java/lang/Class.java
++++ b/java/lang/Class.java
+@@ -214,12 +214,41 @@
+      * This constructor is not used and prevents the default constructor being
+      * generated.
+      */
+-    private Class(ClassLoader loader, Class<?> arrayComponentType) {
+-        // Initialize final field for classLoader.  The initialization value of non-null
+-        // prevents future JIT optimizations from assuming this final field is null.
+-        classLoader = loader;
+-        componentType = arrayComponentType;
+-    }
++    // IKVM assigns protection domains and signers as it loads classes.
++    @cli.IKVM.Attributes.HideFromJavaAttribute.Annotation
++    java.security.ProtectionDomain pd;
++    @cli.IKVM.Attributes.HideFromJavaAttribute.Annotation
++    Object[] signers;
++
++    // IKVM stores the CLR type of the class literal alongside the Java fields.
++    @cli.IKVM.Attributes.HideFromJavaAttribute.Annotation
++    final cli.System.Type type;
++
++    @cli.IKVM.Attributes.HideFromJavaAttribute.Annotation
++    Class(cli.System.Type type) {
++        this.type = type;
++    }
++
++    private Class(ClassLoader ignored) {
++        this((cli.System.Type) null);
++    }
++
++    @cli.System.Runtime.CompilerServices.SpecialNameAttribute.Annotation
++    @cli.IKVM.Attributes.HideFromJavaAttribute.Annotation
++    public static Class op_Implicit(cli.System.Type type) {
++        return ikvm.runtime.Util.getFriendlyClassFromType(type);
++    }
++
++    @cli.IKVM.Attributes.HideFromJavaAttribute.Annotation
++    @cli.System.Security.SecurityCriticalAttribute.Annotation
++    public void GetObjectData(cli.System.Runtime.Serialization.SerializationInfo info,
++                              cli.System.Runtime.Serialization.StreamingContext context) {
++        info.AddValue("type", type);
++        info.AddValue("sig", type == null ? getSigName() : null);
++        info.SetType(ikvm.runtime.Util.getInstanceTypeFromClass(ClassSerializationProxy.class));
++    }
++
++    private native String getSigName();
+ 
+     /**
+      * Converts the object to a string. The string representation is the
+@@ -866,9 +895,14 @@
+     }
+ 
+     // Cache the name to reduce the number of calls into the VM.
+-    // This field would be set by VM itself during initClassName call.
+     private transient String name;
+-    private native String initClassName();
++
++    private native String getName0();
++
++    private String initClassName() {
++        name = getName0();
++        return name;
++    }
+ 
+     /**
+      * Returns the class loader for the class.  Some implementations may use
+@@ -906,7 +940,7 @@
+     }
+ 
+     // Package-private to allow ClassLoader access
+-    ClassLoader getClassLoader0() { return classLoader; }
++    native ClassLoader getClassLoader0();
+ 
+     /**
+      * Returns the module that this class or interface is a member of.
+@@ -924,25 +958,14 @@
+      *
+      * @since 9
+      */
+-    public Module getModule() {
+-        return module;
+-    }
+-
+-    // set by VM
+-    private transient Module module;
+-
+-    // Initialized in JVM not by private constructor
+-    // This field is filtered from reflection access, i.e. getDeclaredField
+-    // will throw NoSuchFieldException
+-    private final ClassLoader classLoader;
+-
+-    // Set by VM
+-    private transient Object classData;
++    public native Module getModule();
+ 
+     // package-private
+     Object getClassData() {
+-        return classData;
+-    }
++        return getClassData0();
++    }
++
++    private native Object getClassData0();
+ 
+     /**
+      * Returns an array of {@code TypeVariable} objects that represent the
+@@ -1224,16 +1247,7 @@
+      * @see     java.lang.reflect.Array
+      * @since 1.1
+      */
+-    public Class<?> getComponentType() {
+-        // Only return for array types. Storage may be reused for Class for instance types.
+-        if (isArray()) {
+-            return componentType;
+-        } else {
+-            return null;
+-        }
+-    }
+-
+-    private final Class<?> componentType;
++    public native Class<?> getComponentType();
+ 
+     /*
+      * Returns the {@code Class} representing the element type of an array class.
+@@ -3277,7 +3291,11 @@
+         return getReflectionFactory().getExecutableTypeAnnotationBytes(ex);
+     }
+ 
+-    native ConstantPool getConstantPool();
++    ConstantPool getConstantPool() {
++        return getConstantPool11();
++    }
++
++    private native ConstantPool getConstantPool11();
+ 
+     //
+     //
+@@ -4069,5 +4087,7 @@
++    private native Map<Class<? extends Annotation>, Annotation> getDeclaredAnnotationsImpl();
++
+     private AnnotationData createAnnotationData(int classRedefinedCount) {
+         Map<Class<? extends Annotation>, Annotation> declaredAnnotations =
+-            AnnotationParser.parseAnnotations(getRawAnnotations(), getConstantPool(), this);
++            getDeclaredAnnotationsImpl();
+         Class<?> superClass = getSuperclass();
+         Map<Class<? extends Annotation>, Annotation> annotations = null;
+@@ -4397,7 +4417,7 @@
+             return Wrapper.forPrimitiveType(this).basicTypeString();
+ 
+         if (isArray()) {
+-            return "[" + componentType.descriptorString();
++            return "[" + getComponentType().descriptorString();
+         } else if (isHidden()) {
+             String name = getName();
+             int index = name.indexOf('/');
+@@ -4431,7 +4451,7 @@
+      */
+     @Override
+     public Class<?> componentType() {
+-        return isArray() ? componentType : null;
++        return getComponentType();
+     }
+ 
+     /**
+diff --git a/java/lang/ClassLoader.java b/java/lang/ClassLoader.java
+--- a/java/lang/ClassLoader.java
++++ b/java/lang/ClassLoader.java
+@@ -249,6 +249,25 @@
+     // a string for exception message printing
+     private final String nameAndId;
+ 
++    // The IKVM Thread and CallerID classes use this sentinel for deferred loader lookup.
++    @ikvm.lang.Internal
++    public static final ClassLoader DUMMY = new ClassLoader(false) {};
++
++    // IKVM's remap bypasses field initialization for the sentinel.
++    ClassLoader(boolean ignored) {
++        this(null, null, null);
++    }
++
++    @ikvm.lang.Internal
++    protected ClassLoader(Void unused, ClassLoader parent) {
++        this(unused, null, parent);
++    }
++
++    // IKVM calls this entry point when Java bytecode requests classes through this loader.
++    private Class<?> loadClassInternal(String name) throws ClassNotFoundException {
++        return loadClass(name);
++    }
++
+     /**
+      * Encapsulates the set of parallel capable loader types.
+      */
+diff --git a/java/lang/reflect/Field.java b/java/lang/reflect/Field.java
+--- a/java/lang/reflect/Field.java
++++ b/java/lang/reflect/Field.java
+@@ -116,6 +116,15 @@
+     /**
+      * Package-private constructor
+      */
++    Field(Class<?> declaringClass, String name, Class<?> type, int modifiers,
++          int slot, String signature, byte[] annotations) {
++        this(declaringClass, name, type, modifiers,
++             Modifier.isFinal(modifiers) && (Modifier.isStatic(modifiers)
++                     || declaringClass.isHidden() || declaringClass.isRecord()),
++             slot, signature, annotations);
++    }
++
++    // Keep the OpenJDK constructor for Field.copy().
+     @SuppressWarnings("deprecation")
+     Field(Class<?> declaringClass,
+           String name,
+diff --git a/java/lang/reflect/Method.java b/java/lang/reflect/Method.java
+--- a/java/lang/reflect/Method.java
++++ b/java/lang/reflect/Method.java
+@@ -556,18 +556,16 @@
+         throws IllegalAccessException, IllegalArgumentException,
+            InvocationTargetException
+     {
++        Class<?> caller = Reflection.getCallerClass();
+         if (!override) {
+-            Class<?> caller = Reflection.getCallerClass();
+             checkAccess(caller, clazz,
+                         Modifier.isStatic(modifiers) ? null : obj.getClass(),
+                         modifiers);
+         }
+-        MethodAccessor ma = methodAccessor;             // read volatile
+-        if (ma == null) {
+-            ma = acquireMethodAccessor();
+-        }
+-        return ma.invoke(obj, args);
+-    }
++        return invokeWithCaller(this, obj, args, caller);
++    }
++
++    private static native Object invokeWithCaller(Method method, Object obj, Object[] args, Class<?> caller);
+ 
+     /**
+      * {@return {@code true} if this method is a bridge
+@@ -710,23 +708,6 @@
+      * @since  1.5
+      * @jls 9.6.2 Defaults for Annotation Type Elements
+      */
+-    public Object getDefaultValue() {
+-        if  (annotationDefault == null)
+-            return null;
+-        Class<?> memberType = AnnotationType.invocationHandlerReturnType(
+-            getReturnType());
+-        Object result = AnnotationParser.parseMemberValue(
+-            memberType, ByteBuffer.wrap(annotationDefault),
+-            SharedSecrets.getJavaLangAccess().
+-                getConstantPool(getDeclaringClass()),
+-            getDeclaringClass());
+-        if (result instanceof ExceptionProxy) {
+-            if (result instanceof TypeNotPresentExceptionProxy proxy) {
+-                throw new TypeNotPresentException(proxy.typeName(), proxy.getCause());
+-            }
+-            throw new AnnotationFormatError("Invalid default: " + this);
+-        }
+-        return result;
+-    }
+-
++    public native Object getDefaultValue();
++
+     /**
+diff --git a/java/lang/System.java b/java/lang/System.java
+--- a/java/lang/System.java
++++ b/java/lang/System.java
+@@ -79,7 +79,6 @@
+ import jdk.internal.logger.LoggerFinderLoader;
+ import jdk.internal.logger.LazyLoggers;
+ import jdk.internal.logger.LocalizedLoggerWrapper;
+-import jdk.internal.util.SystemProps;
+ import jdk.internal.vm.annotation.IntrinsicCandidate;
+ import jdk.internal.vm.annotation.Stable;
+ import sun.nio.fs.DefaultFileSystemProvider;
+@@ -126,7 +125,13 @@
+      * @see Console#charset()
+      * @see Console#reader()
+      */
++    @ikvm.lang.Property(get = "get_in")
+     public static final InputStream in = null;
++    private static InputStream _in;
++
++    private static InputStream get_in() {
++        return _in;
++    }
+ 
+     /**
+      * The "standard" output stream. This stream is already
+@@ -158,7 +163,13 @@
+      * @see     Console#charset()
+      * @see     Charset#defaultCharset()
+      */
++    @ikvm.lang.Property(get = "get_out")
+     public static final PrintStream out = null;
++    private static PrintStream _out;
++
++    private static PrintStream get_out() {
++        return _out;
++    }
+ 
+     /**
+      * The "standard" error output stream. This stream is already
+@@ -178,7 +189,13 @@
+      * @see     Console#charset()
+      * @see     Charset#defaultCharset()
+      */
++    @ikvm.lang.Property(get = "get_err")
+     public static final PrintStream err = null;
++    private static PrintStream _err;
++
++    private static PrintStream get_err() {
++        return _err;
++    }
+ 
+     // indicates if a security manager is possible
+     private static final int NEVER = 1;
+@@ -884,7 +901,6 @@
+         }
+ 
+         if (props == null) {
+-            Map<String, String> tempProps = SystemProps.initProperties();
++            Map<String, String> tempProps = initialProperties(new Properties());
+-            VersionProps.init(tempProps);
+             props = createProperties(tempProps);
+         }
+@@ -2064,6 +2080,21 @@
+         }
+     }
+ 
++    private static native Properties initProperties(Properties props);
++
++    private static Map<String, String> initialProperties(Properties properties) {
++        initProperties(properties);
++        Map<String, String> values = new java.util.HashMap<>(properties.size());
++        for (String key : properties.stringPropertyNames()) {
++            values.put(key, properties.getProperty(key));
++        }
++        values.putIfAbsent("native.encoding", values.get("sun.jnu.encoding"));
++        VersionProps.init(values);
++        values.put("openjdk.version", values.get("java.runtime.version"));
++        values.put("java.vm.specification.version", values.get("java.specification.version"));
++        return values;
++    }
++
+     /**
+      * Create the Properties object from a map - masking out system properties
+      * that are not intended for public access.
+@@ -2095,15 +2126,15 @@
+      */
+     private static void initPhase1() {
+ 
+-        // register the shared secrets - do this first, since SystemProps.initProperties
++        // register the shared secrets before initializing the system properties, which
+         // might initialize CharsetDecoders that rely on it
+         setJavaLangAccess();
+ 
+         // VM might invoke JNU_NewStringPlatform() to set those encoding
+         // sensitive properties (user.home, user.name, boot.class.path, etc.)
+         // during "props" initialization.
+-        // The charset is initialized in System.c and does not depend on the Properties.
+-        Map<String, String> tempProps = SystemProps.initProperties();
++        // The legacy libjava can read properties while decoding platform strings.
++        props = new Properties();
++        Map<String, String> tempProps = initialProperties(props);
+-        VersionProps.init(tempProps);
+ 
+         // There are certain system configurations that may be controlled by
+@@ -2132,9 +2163,6 @@
+         // defaults to Charset.defaultCharset()
+         setOut0(newPrintStream(fdOut, props.getProperty("sun.stdout.encoding")));
+         setErr0(newPrintStream(fdErr, props.getProperty("sun.stderr.encoding")));
+-
+-        // Setup Java signal handlers for HUP, TERM, and INT (where available).
+-        Terminator.setup();
+ 
+         // Initialize any miscellaneous operating system settings that need to be
+         // set for the class libraries. Currently this is no-op everywhere except
+@@ -2272,3 +2300,5 @@
++    private static native void blockedOnCurrentThread(Interruptible blocker);
++
+     private static void setJavaLangAccess() {
+         // Allow privileged classes outside of java.lang
+         SharedSecrets.setJavaLangAccess(new JavaLangAccess() {
+@@ -2302,5 +2332,5 @@
+             }
+             public void blockedOn(Interruptible b) {
+-                Thread.blockedOn(b);
++                blockedOnCurrentThread(b);
+             }
+             public void registerShutdownHook(int slot, boolean registerShutdownInProgress, Runnable hook) {
+diff --git a/java/security/AccessController.java b/java/security/AccessController.java
+--- a/java/security/AccessController.java
++++ b/java/security/AccessController.java
+@@ -29,16 +29,13 @@
+ import java.lang.annotation.Retention;
+ import java.lang.annotation.RetentionPolicy;
+ import java.lang.annotation.Target;
+-import java.lang.ref.Reference;
+-
+-import jdk.internal.vm.annotation.Hidden;
++import ikvm.internal.CallerID;
++import jdk.internal.access.SharedSecrets;
+ import sun.security.util.Debug;
+ import sun.security.util.SecurityConstants;
+ import jdk.internal.reflect.CallerSensitive;
+ import jdk.internal.reflect.Reflection;
+ import jdk.internal.vm.annotation.DontInline;
+-import jdk.internal.vm.annotation.ForceInline;
+-import jdk.internal.vm.annotation.ReservedStackAccess;
+ 
+ /**
+  * <p> The AccessController class is used for access control operations
+@@ -281,6 +278,83 @@
+ @Deprecated(since="17", forRemoval=true)
+ public final class AccessController {
+ 
++    @cli.System.ThreadStaticAttribute.Annotation
++    private static PrivilegedElement privileged_stack_top;
++
++    @ikvm.lang.Internal
++    public static final class LazyContext {
++        LazyContext parent;
++        CallerID callerID;
++        AccessControlContext context;
++        final cli.System.Diagnostics.StackTrace stackTrace = new cli.System.Diagnostics.StackTrace(1);
++    }
++
++    @ikvm.lang.Internal
++    public static Object getLazyContext(Object parent) {
++        if (!(parent instanceof LazyContext)) {
++            return getContext();
++        }
++        LazyContext context = new LazyContext();
++        context.parent = (LazyContext) parent;
++        PrivilegedElement privileged = privileged_stack_top;
++        if (privileged != null) {
++            context.callerID = privileged.callerID;
++            context.context = privileged.context;
++        }
++        return context;
++    }
++
++    private static final class PrivilegedElement {
++        CallerID callerID;
++        AccessControlContext context;
++    }
++
++    private static native ProtectionDomain getCallerProtectionDomain(CallerID callerID);
++
++    // Keep this frame visible to IKVM's protection domain stack walk.
++    @cli.System.Runtime.CompilerServices.MethodImplAttribute.Annotation(
++            value = cli.System.Runtime.CompilerServices.MethodImplOptions.__Enum.NoInlining)
++    @SuppressWarnings("unchecked")
++    private static <T> T doPrivileged(Object action, AccessControlContext context, CallerID callerID) {
++        if (action == null) {
++            throw new NullPointerException("Null action");
++        }
++        if (callerID == null) {
++            throw new InternalError("Missing caller identity for doPrivileged");
++        }
++        if (context != null && !context.isAuthorized() && System.getSecurityManager() != null) {
++            ProtectionDomain domain = getCallerProtectionDomain(callerID);
++            if (domain != null && !domain.implies(SecurityConstants.CREATE_ACC_PERMISSION)) {
++                context = getInnocuousAcc();
++            }
++        }
++
++        PrivilegedElement previous = privileged_stack_top;
++        PrivilegedElement privileged = new PrivilegedElement();
++        privileged.callerID = callerID;
++        privileged.context = context;
++        privileged_stack_top = privileged;
++        try {
++            if (action instanceof PrivilegedAction) {
++                return (T) ((PrivilegedAction<?>) action).run();
++            }
++            return (T) ((PrivilegedExceptionAction<?>) action).run();
++        } catch (RuntimeException exception) {
++            throw exception;
++        } catch (Exception exception) {
++            throw AccessController.<RuntimeException>rethrow(new PrivilegedActionException(exception));
++        } finally {
++            privileged_stack_top = previous;
++        }
++    }
++
++    @SuppressWarnings("unchecked")
++    private static <T extends Throwable> RuntimeException rethrow(Throwable exception) throws T {
++        throw (T) exception;
++    }
++
++
++
+     /**
+      * Don't allow anyone to instantiate an AccessController
+      */
+@@ -315,7 +389,7 @@
+     @CallerSensitive
+     public static <T> T doPrivileged(PrivilegedAction<T> action)
+     {
+-        return executePrivileged(action, null, Reflection.getCallerClass());
++        return doPrivileged(action, null, CallerID.getCallerID());
+     }
+ 
+     /**
+@@ -394,9 +468,7 @@
+     public static <T> T doPrivileged(PrivilegedAction<T> action,
+                                      @SuppressWarnings("removal") AccessControlContext context)
+     {
+-        Class<?> caller = Reflection.getCallerClass();
+-        context = checkContext(context, caller);
+-        return executePrivileged(action, context, caller);
++        return doPrivileged(action, context, CallerID.getCallerID());
+     }
+ 
+ 
+@@ -562,16 +634,7 @@
+         doPrivileged(PrivilegedExceptionAction<T> action)
+         throws PrivilegedActionException
+     {
+-        @SuppressWarnings("removal")
+-        AccessControlContext context = null;
+-        Class<?> caller = Reflection.getCallerClass();
+-        try {
+-            return executePrivileged(action, context, caller);
+-        } catch (RuntimeException e) {
+-            throw e;
+-        } catch (Exception e) {
+-            throw wrapException(e);
+-        }
++        return doPrivileged(action, null, CallerID.getCallerID());
+     }
+ 
+     /**
+@@ -662,7 +725,9 @@
+         return AccHolder.innocuousAcc;
+     }
+ 
+-    private static native ProtectionDomain getProtectionDomain(final Class<?> caller);
++    private static ProtectionDomain getProtectionDomain(Class<?> caller) {
++        return SharedSecrets.getJavaLangAccess().protectionDomain(caller);
++    }
+ 
+     /**
+      * Performs the specified {@code PrivilegedExceptionAction} with
+@@ -706,126 +771,7 @@
+                      @SuppressWarnings("removal") AccessControlContext context)
+         throws PrivilegedActionException
+     {
+-        Class<?> caller = Reflection.getCallerClass();
+-        context = checkContext(context, caller);
+-        try {
+-            return executePrivileged(action, context, caller);
+-        } catch (RuntimeException e) {
+-            throw e;
+-        } catch (Exception e) {
+-            throw wrapException(e);
+-        }
+-    }
+-
+-    @SuppressWarnings("removal")
+-    private static AccessControlContext checkContext(AccessControlContext context,
+-        Class<?> caller)
+-    {
+-        // check if caller is authorized to create context
+-        if (System.getSecurityManager() != null &&
+-            context != null && !context.isAuthorized() &&
+-            context != getInnocuousAcc())
+-        {
+-            ProtectionDomain callerPD = getProtectionDomain(caller);
+-            if (callerPD != null && !callerPD.implies(SecurityConstants.CREATE_ACC_PERMISSION)) {
+-                return getInnocuousAcc();
+-            }
+-        }
+-        return context;
+-    }
+-
+-    /**
+-     * The value needs to be physically located in the frame, so that it
+-     * can be found by a stack walk.
+-     */
+-    @Hidden
+-    private static native void ensureMaterializedForStackWalk(Object o);
+-
+-    /**
+-     * Sanity check that the caller context is indeed privileged.
+-     *
+-     * Used by executePrivileged to make sure the frame is properly
+-     * recognized by the VM.
+-     */
+-    private static boolean isPrivileged() {
+-        @SuppressWarnings("removal")
+-        AccessControlContext ctx = getStackAccessControlContext();
+-        return ctx == null || ctx.isPrivileged();
+-    }
+-
+-    /**
+-     * Execute the action as privileged.
+-     *
+-     * The VM recognizes this method as special, so any changes to the
+-     * name or signature require corresponding changes in
+-     * getStackAccessControlContext().
+-     */
+-    @Hidden
+-    @ForceInline
+-    private static <T> T
+-        executePrivileged(PrivilegedAction<T> action,
+-                          @SuppressWarnings("removal") AccessControlContext context,
+-                          Class<?> caller)
+-    {
+-        // Ensure context has a physical value in the frame
+-        if (context != null) {
+-            ensureMaterializedForStackWalk(context);
+-        }
+-
+-        assert isPrivileged(); // sanity check invariant
+-        T result = action.run();
+-        assert isPrivileged(); // sanity check invariant
+-
+-        // Keep these alive across the run() call so they can be
+-        // retrieved by getStackAccessControlContext().
+-        Reference.reachabilityFence(context);
+-        Reference.reachabilityFence(caller);
+-        return result;
+-    }
+-
+-    /**
+-     * Execute the action as privileged.
+-     *
+-     * The VM recognizes this method as special, so any changes to the
+-     * name or signature require corresponding changes in
+-     * getStackAccessControlContext().
+-     */
+-    @Hidden
+-    @ForceInline
+-    private static <T> T
+-        executePrivileged(PrivilegedExceptionAction<T> action,
+-                          @SuppressWarnings("removal") AccessControlContext context,
+-                          Class<?> caller)
+-        throws Exception
+-    {
+-        // Ensure context has a physical value in the frame
+-        if (context != null) {
+-            ensureMaterializedForStackWalk(context);
+-        }
+-
+-        assert isPrivileged(); // sanity check invariant
+-        T result = action.run();
+-        assert isPrivileged(); // sanity check invariant
+-
+-        // Keep these alive across the run() call so they can be
+-        // retrieved by getStackAccessControlContext().
+-        Reference.reachabilityFence(context);
+-        Reference.reachabilityFence(caller);
+-        return result;
+-    }
+-
+-
+-    /**
+-     * Wrap an exception.  The annotations are used in a best effort to
+-     * avoid StackOverflowError in the caller.  Inlining the callees as
+-     * well and tail-call elimination could also help here, but are not
+-     * needed for correctness, only quality of implementation.
+-     */
+-    @Hidden
+-    @ForceInline
+-    @ReservedStackAccess
+-    private static PrivilegedActionException wrapException(Exception e) {
+-        return new PrivilegedActionException(e);
++        return doPrivileged(action, context, CallerID.getCallerID());
+     }
+ 
+     /**
+@@ -974,7 +920,13 @@
+      */
+ 
+     @SuppressWarnings("removal")
+-    private static native AccessControlContext getStackAccessControlContext();
++    private static AccessControlContext getStackAccessControlContext() {
++        PrivilegedElement privileged = privileged_stack_top;
++        return getStackAccessControlContext(privileged == null ? null : privileged.context,
++                                            privileged == null ? null : privileged.callerID);
++    }
++
++    private static native AccessControlContext getStackAccessControlContext(AccessControlContext context, CallerID callerID);
+ 
+ 
+     /**
+diff --git a/java/security/ProtectionDomain.java b/java/security/ProtectionDomain.java
+--- a/java/security/ProtectionDomain.java
++++ b/java/security/ProtectionDomain.java
+@@ -134,16 +134,19 @@
+     }
+ 
+     /* CodeSource */
+-    private CodeSource codesource ;
++    private volatile CodeSource codesource;
++
++    // Managed class loaders request a domain before they can supply its Java metadata.
++    private final cli.System.Reflection.Assembly assembly;
+ 
+     /* ClassLoader the protection domain was consed from */
+-    private ClassLoader classloader;
++    private volatile ClassLoader classloader;
+ 
+     /* Principals running-as within this protection domain */
+     private Principal[] principals;
+ 
+     /* the rights this protection domain is granted */
+-    private PermissionCollection permissions;
++    private volatile PermissionCollection permissions;
+ 
+     /* if the permissions object has AllPermission */
+     private boolean hasAllPerm = false;
+@@ -156,6 +159,25 @@
+      * An object used as a key when the ProtectionDomain is stored in a Map.
+      */
+     final Key key = new Key();
++
++    @cli.IKVM.Attributes.HideFromJavaAttribute.Annotation
++    ProtectionDomain(cli.System.Reflection.Assembly assembly) {
++        this.assembly = assembly;
++        this.hasAllPerm = true;
++        this.staticPermissions = true;
++        this.principals = new Principal[0];
++    }
++
++    private CodeSource getAssemblyCodeSource() {
++        java.net.URL location = null;
++        try {
++            if (false) throw new cli.System.NotSupportedException();
++            location = new java.net.URL(assembly.get_EscapedCodeBase());
++        } catch (java.net.MalformedURLException | cli.System.NotSupportedException ignored) {
++            // Dynamic assemblies can have no codebase.
++        }
++        return new CodeSource(location, (java.security.cert.Certificate[]) null);
++    }
+ 
+     /**
+      * Creates a new ProtectionDomain with the given CodeSource and
+@@ -173,6 +195,7 @@
+      */
+     public ProtectionDomain(CodeSource codesource,
+                             PermissionCollection permissions) {
++        this.assembly = null;
+         this.codesource = codesource;
+         if (permissions != null) {
+             this.permissions = permissions;
+@@ -221,6 +244,7 @@
+                             PermissionCollection permissions,
+                             ClassLoader classloader,
+                             Principal[] principals) {
++        this.assembly = null;
+         this.codesource = codesource;
+         if (permissions != null) {
+             this.permissions = permissions;
+@@ -242,7 +266,15 @@
+      * @since 1.2
+      */
+     public final CodeSource getCodeSource() {
+-        return this.codesource;
++        if (codesource == null && assembly != null) {
++            CodeSource source = getAssemblyCodeSource();
++            synchronized (principals) {
++                if (codesource == null) {
++                    codesource = source;
++                }
++            }
++        }
++        return codesource;
+     }
+ 
+ 
+@@ -253,7 +285,10 @@
+      * @since 1.4
+      */
+     public final ClassLoader getClassLoader() {
+-        return this.classloader;
++        if (classloader == null && assembly != null) {
++            classloader = ikvm.runtime.AssemblyClassLoader.getAssemblyClassLoader(assembly);
++        }
++        return classloader;
+     }
+ 
+ 
+@@ -276,6 +311,16 @@
+      * @see Policy#getPermissions(ProtectionDomain)
+      */
+     public final PermissionCollection getPermissions() {
++        if (permissions == null && assembly != null) {
++            synchronized (principals) {
++                if (permissions == null) {
++                    Permissions granted = new Permissions();
++                    granted.add(new AllPermission());
++                    granted.setReadOnly();
++                    permissions = granted;
++                }
++            }
++        }
+         return permissions;
+     }
+ 
+@@ -427,8 +472,8 @@
+                                       getPermissions();
+ 
+         return "ProtectionDomain "+
+-            " "+codesource+"\n"+
+-            " "+classloader+"\n"+
++            " "+getCodeSource()+"\n"+
++            " "+getClassLoader()+"\n"+
+             " "+pals+"\n"+
+             " "+pc+"\n";
+     }
+@@ -483,7 +528,7 @@
+ 
+     private PermissionCollection mergePermissions() {
+         if (staticPermissions)
+-            return permissions;
++            return getPermissions();
+ 
+         @SuppressWarnings("removal")
+         PermissionCollection perms =
+diff --git a/jdk/internal/loader/BootLoader.java b/jdk/internal/loader/BootLoader.java
+--- a/jdk/internal/loader/BootLoader.java
++++ b/jdk/internal/loader/BootLoader.java
+@@ -123,9 +123,7 @@
+     /**
+      * Loads the Class object with the given name defined to the boot loader.
+      */
+-    public static Class<?> loadClassOrNull(String name) {
+-        return JLA.findBootstrapClassOrNull(name);
+-    }
++    public static native Class<?> loadClassOrNull(String name);
+
+     /**
+      * Loads the Class object with the given name in the given module
+@@ -179,15 +177,34 @@
+      * defined to the boot loader and the boot class path.
+      */
+     public static URL findResource(String name) {
+-        return ClassLoaders.bootLoader().findResource(name);
+-    }
++        URL resource = ClassLoaders.bootLoader().findResource(name);
++        if (resource != null) {
++            return resource;
++        }
++        Enumeration<URL> compiled = findCompiledResources(name);
++        return compiled.hasMoreElements() ? compiled.nextElement() : null;
++    }
++
++    private static native Enumeration<URL> findCompiledResources(String name);
+
+     /**
+      * Returns an Iterator to iterate over the resources of the given name
+      * in any of the modules defined to the boot loader.
+      */
+     public static Enumeration<URL> findResources(String name) throws IOException {
+-        return ClassLoaders.bootLoader().findResources(name);
++        Enumeration<URL> resources = ClassLoaders.bootLoader().findResources(name);
++        Enumeration<URL> compiled = findCompiledResources(name);
++        return new Enumeration<>() {
++            @Override
++            public boolean hasMoreElements() {
++                return resources.hasMoreElements() || compiled.hasMoreElements();
++            }
++
++            @Override
++            public URL nextElement() {
++                return resources.hasMoreElements() ? resources.nextElement() : compiled.nextElement();
++            }
++        };
+     }
+
+     /**
+diff --git a/jdk/internal/misc/Signal.java b/jdk/internal/misc/Signal.java
+--- a/jdk/internal/misc/Signal.java
++++ b/jdk/internal/misc/Signal.java
+@@ -235,7 +235,9 @@
+      */
+     private static native long handle0(int sig, long nativeH);
+     /* Raise a given signal number */
+-    private static native void raise0(int sig);
++    private static void raise0(int sig) {
++        dispatch(sig);
++    }
+ 
+     /**
+      * This is the signal handler interface expected in <code>Signal.handle</code>.
+diff --git a/jdk/internal/misc/UnsafeConstants.java b/jdk/internal/misc/UnsafeConstants.java
+--- a/jdk/internal/misc/UnsafeConstants.java
++++ b/jdk/internal/misc/UnsafeConstants.java
+@@ -112,11 +112,16 @@
+ 
+     static final int DATA_CACHE_LINE_FLUSH_SIZE;
+ 
++    private static native int addressSize();
++    private static native int pageSize();
++    private static native boolean isBigEndian();
++    private static native boolean unalignedAccess();
++
+     static {
+-        ADDRESS_SIZE0 = 0;
+-        PAGE_SIZE = 0;
+-        BIG_ENDIAN = false;
+-        UNALIGNED_ACCESS = false;
++        ADDRESS_SIZE0 = addressSize();
++        PAGE_SIZE = pageSize();
++        BIG_ENDIAN = isBigEndian();
++        UNALIGNED_ACCESS = unalignedAccess();
+         DATA_CACHE_LINE_FLUSH_SIZE = 0;
+     }
+ }
+diff --git a/java/lang/ref/Reference.java b/java/lang/ref/Reference.java
+--- a/java/lang/ref/Reference.java
++++ b/java/lang/ref/Reference.java
+@@ -25,7 +25,6 @@
+
+ package java.lang.ref;
+
+-import jdk.internal.vm.annotation.ForceInline;
+ import jdk.internal.vm.annotation.IntrinsicCandidate;
+ import jdk.internal.access.JavaLangRefAccess;
+ import jdk.internal.access.SharedSecrets;
+@@ -150,7 +149,15 @@
+      * [4] The queue handler for FinalReferences also clears the reference.
+      */
+
+-    private T referent;         /* Treated specially by GC */
++    // The CLR provides weak and phantom reachability through this handle.
++    private final Object handle;
++    private T referent;         // Used only by the VM's FinalReference helpers.
++
++    private static native Object createReferenceHandle(Object reference, Object referent,
++        boolean phantom, boolean soft, boolean registered);
++    private static native Object getReferenceTarget(Object handle, boolean refreshSoftReference);
++    private static native void clearReferenceTarget(Object handle);
++    private static native void waitForManagedFinalizers();
+
+     /* The queue this reference gets enqueued to by GC notification or by
+      * calling enqueue().
+@@ -171,21 +178,6 @@
+      */
+     @SuppressWarnings("rawtypes")
+     volatile Reference next;
+-
+-    /* Used by the garbage collector to accumulate Reference objects that need
+-     * to be revisited in order to decide whether they should be notified.
+-     * Also used as the link in the pending-Reference list.  The discovered
+-     * field and the next field are distinct to allow the enqueue() method to
+-     * be applied to a Reference object while it is either in the
+-     * pending-Reference list or in the garbage collector's discovered set.
+-     *
+-     * When active: null or next element in a discovered reference list
+-     *              maintained by the GC (or this if last)
+-     *     pending: next element in the pending-Reference list (null if last)
+-     *    inactive: null
+-     */
+-    private transient Reference<?> discovered;
+-
+
+     /* High-priority thread to enqueue pending References
+      */
+@@ -220,7 +212,7 @@
+     /*
+      * Atomically get and clear (set to null) the VM's pending-Reference list.
+      */
+-    private static native Reference<?> getAndClearReferencePendingList();
++    private static native Object[] getAndClearReferencePendingList();
+
+     /*
+      * Test whether the VM's pending-Reference list contains any entries.
+@@ -251,15 +243,13 @@
+         // These are separate operations to avoid a race with other threads
+         // that are calling waitForReferenceProcessing().
+         waitForReferencePendingList();
+-        Reference<?> pendingList;
++        Object[] pendingList;
+         synchronized (processPendingLock) {
+             pendingList = getAndClearReferencePendingList();
+             processPendingActive = true;
+         }
+-        while (pendingList != null) {
+-            Reference<?> ref = pendingList;
+-            pendingList = ref.discovered;
+-            ref.discovered = null;
++        for (Object pending : pendingList) {
++            Reference<?> ref = (Reference<?>)pending;
+
+             if (ref instanceof Cleaner) {
+                 ((Cleaner)ref).clean();
+@@ -324,7 +314,7 @@
+
+             @Override
+             public void runFinalization() {
+-                Finalizer.runFinalization();
++                waitForManagedFinalizers();
+             }
+         });
+     }
+@@ -349,8 +339,9 @@
+      * @see #refersTo
+      */
+     @IntrinsicCandidate
++    @SuppressWarnings("unchecked")
+     public T get() {
+-        return this.referent;
++        return handle != null ? (T)getReferenceTarget(handle, true) : referent;
+     }
+
+     /**
+@@ -376,7 +367,9 @@
+     }
+
+     @IntrinsicCandidate
+-    private native boolean refersTo0(Object o);
++    private boolean refersTo0(Object o) {
++        return (handle != null ? getReferenceTarget(handle, false) : referent) == o;
++    }
+
+     /**
+      * Clears this reference object.  Invoking this method will not cause this
+@@ -393,7 +386,13 @@
+      * assignment of the referent field won't do for some garbage
+      * collectors.
+      */
+-    private native void clear0();
++    private void clear0() {
++        if (handle != null) {
++            clearReferenceTarget(handle);
++        } else {
++            referent = null;
++        }
++    }
+
+     /* -- Operations on inactive FinalReferences -- */
+
+@@ -497,8 +496,15 @@
+     }
+
+     Reference(T referent, ReferenceQueue<? super T> queue) {
+-        this.referent = referent;
+         this.queue = (queue == null) ? ReferenceQueue.NULL : queue;
++        if (this instanceof FinalReference) {
++            this.referent = referent;
++            this.handle = null;
++        } else {
++            this.handle = referent == null ? null : createReferenceHandle(this, referent,
++                this instanceof PhantomReference, this instanceof SoftReference,
++                this.queue != ReferenceQueue.NULL);
++        }
+     }
+
+     /**
+@@ -611,12 +617,5 @@
+      * @since 9
+      * @jls 12.6 Finalization of Class Instances
+      */
+-    @ForceInline
+-    public static void reachabilityFence(Object ref) {
+-        // Does nothing. This method is annotated with @ForceInline to eliminate
+-        // most of the overhead that using @DontInline would cause with the
+-        // HotSpot JVM, when this fence is used in a wide variety of situations.
+-        // HotSpot JVM retains the ref and does not GC it before a call to
+-        // this method, because the JIT-compilers do not have GC-only safepoints.
+-    }
++    public static native void reachabilityFence(Object ref);
+ }
+diff --git a/java/lang/ref/PhantomReference.java b/java/lang/ref/PhantomReference.java
+--- a/java/lang/ref/PhantomReference.java
++++ b/java/lang/ref/PhantomReference.java
+@@ -24,8 +24,6 @@
+  */
+
+ package java.lang.ref;
+-
+-import jdk.internal.vm.annotation.IntrinsicCandidate;
+
+ /**
+  * Phantom reference objects, which are enqueued after the collector
+@@ -63,19 +61,6 @@
+         return null;
+     }
+
+-    /* Override the implementation of Reference.refersTo.
+-     * Phantom references are weaker than finalization, so the referent
+-     * access needs to be handled differently for garbage collectors that
+-     * do reference processing concurrently.
+-     */
+-    @Override
+-    boolean refersToImpl(T obj) {
+-        return refersTo0(obj);
+-    }
+-
+-    @IntrinsicCandidate
+-    private native boolean refersTo0(Object o);
+-
+     /**
+      * Creates a new phantom reference that refers to the given object and
+      * is registered with the given queue.
+diff --git a/jdk/internal/loader/NativeLibraries.java b/jdk/internal/loader/NativeLibraries.java
+--- a/jdk/internal/loader/NativeLibraries.java
++++ b/jdk/internal/loader/NativeLibraries.java
+@@ -370,7 +370,7 @@
+ 
+         @Override
+         public long find(String name) {
+-            return findEntry0(this, name);
++            return findEntry0(handle, name);
+         }
+ 
+         Runnable unloader() {
+@@ -385,7 +385,11 @@
+                 throw new InternalError("Native library " + name + " has been loaded");
+             }
+ 
+-            return load(this, name, isBuiltin, isJNI, throwExceptionIfFail());
++            if (isBuiltin) {
++                return false;
++            }
++            handle = load0(name, fromClass, isJNI, throwExceptionIfFail());
++            return handle != 0;
+         }
+ 
+         @SuppressWarnings("removal")
+@@ -479,10 +483,9 @@
+ 
+     // JNI FindClass expects the caller class if invoked from JNI_OnLoad
+     // and JNI_OnUnload is NativeLibrary class
+-    private static native boolean load(NativeLibraryImpl impl, String name,
+-                                       boolean isBuiltin, boolean isJNI,
+-                                       boolean throwExceptionIfFail);
++    private static native long load0(String name, Class<?> fromClass, boolean isJNI,
++                                     boolean throwExceptionIfFail);
+     private static native void unload(String name, boolean isBuiltin, boolean isJNI, long handle);
+     private static native String findBuiltinLib(String name);
+-    private static native long findEntry0(NativeLibraryImpl lib, String name);
++    private static native long findEntry0(long handle, String name);
+ }
+diff --git a/java/lang/String.java b/java/lang/String.java
+--- a/java/lang/String.java
++++ b/java/lang/String.java
+@@ -2049,15 +2049,7 @@
+         private static final long serialVersionUID = 8575799808933029326L;
+ 
+         public int compare(String s1, String s2) {
+-            byte v1[] = s1.value;
+-            byte v2[] = s2.value;
+-            byte coder = s1.coder();
+-            if (coder == s2.coder()) {
+-                return coder == LATIN1 ? StringLatin1.compareToCI(v1, v2)
+-                                       : StringUTF16.compareToCI(v1, v2);
+-            }
+-            return coder == LATIN1 ? StringLatin1.compareToCI_UTF16(v1, v2)
+-                                   : StringUTF16.compareToCI_Latin1(v1, v2);
++            return StringUTF16.compareToCI(StringInterop.value(s1), StringInterop.value(s2));
+         }
+ 
+         /** Replaces the de-serialized object. */
+diff --git a/java/util/zip/ZipFile.java b/java/util/zip/ZipFile.java
+--- a/java/util/zip/ZipFile.java
++++ b/java/util/zip/ZipFile.java
+@@ -35,6 +35,8 @@
+ import java.lang.ref.Cleaner.Cleanable;
+ import java.nio.charset.Charset;
+ import java.nio.file.InvalidPathException;
++import java.nio.file.NoSuchFileException;
++import java.nio.file.attribute.FileTime;
+ import java.nio.file.attribute.BasicFileAttributes;
+ import java.nio.file.Files;
+ import java.util.ArrayDeque;
+@@ -94,6 +96,7 @@
+  * @since 1.1
+  */
+ public class ZipFile implements ZipConstants, Closeable {
++    private static native boolean isVirtualArchive(String path);
+ 
+     private final String name;     // zip file name
+     private volatile boolean closeRequested;
+@@ -1391,19 +1394,21 @@
+         private int tablelen;                // number of hash heads
+ 
+         private static class Key {
+-            final BasicFileAttributes attrs;
++            final FileTime lastModified;
++            final Object fileKey;
+             File file;
+             final boolean utf8;
+ 
+-            public Key(File file, BasicFileAttributes attrs, ZipCoder zc) {
+-                this.attrs = attrs;
++            public Key(File file, FileTime lastModified, Object fileKey, ZipCoder zc) {
++                this.lastModified = lastModified;
++                this.fileKey = fileKey;
+                 this.file = file;
+                 this.utf8 = zc.isUTF8();
+             }
+ 
+             public int hashCode() {
+                 long t = utf8 ? 0 : Long.MAX_VALUE;
+-                t += attrs.lastModifiedTime().toMillis();
++                t += lastModified.toMillis();
+                 return ((int)(t ^ (t >>> 32))) + file.hashCode();
+             }
+ 
+@@ -1412,12 +1417,11 @@
+                     if (key.utf8 != utf8) {
+                         return false;
+                     }
+-                    if (!attrs.lastModifiedTime().equals(key.attrs.lastModifiedTime())) {
++                    if (!lastModified.equals(key.lastModified)) {
+                         return false;
+                     }
+-                    Object fk = attrs.fileKey();
+-                    if (fk != null) {
+-                        return fk.equals(key.attrs.fileKey());
++                    if (fileKey != null) {
++                        return fileKey.equals(key.fileKey);
+                     } else {
+                         return file.equals(key.file);
+                     }
+@@ -1436,9 +1440,17 @@
+         static Source get(File file, boolean toDelete, ZipCoder zc) throws IOException {
+             final Key key;
+             try {
+-                key = new Key(file,
+-                        Files.readAttributes(builtInFS.getPath(file.getPath()),
+-                                BasicFileAttributes.class), zc);
++                if (isVirtualArchive(file.getPath())) {
++                    if (!file.isFile()) {
++                        throw new NoSuchFileException(file.getPath());
++                    }
++                    // Assembly resources are immutable and have no native file key.
++                    key = new Key(file, FileTime.fromMillis(0), null, zc);
++                } else {
++                    BasicFileAttributes attrs = Files.readAttributes(
++                            builtInFS.getPath(file.getPath()), BasicFileAttributes.class);
++                    key = new Key(file, attrs.lastModifiedTime(), attrs.fileKey(), zc);
++                }
+             } catch (InvalidPathException ipe) {
+                 throw new IOException(ipe);
+             }
+diff --git a/java/lang/invoke/DirectMethodHandle.java b/java/lang/invoke/DirectMethodHandle.java
+--- a/java/lang/invoke/DirectMethodHandle.java
++++ b/java/lang/invoke/DirectMethodHandle.java
+@@ -117,8 +117,7 @@
+                 return new StaticAccessor(mtype, lform, member, true, base, offset);
+             } else {
+                 long offset = MethodHandleNatives.objectFieldOffset(member);
+-                assert(offset == (int)offset);
+-                return new Accessor(mtype, lform, member, true, (int)offset);
++                return new Accessor(mtype, lform, member, true, offset);
+             }
+         }
+     }
+@@ -523,8 +522,9 @@
+     /** This subclass handles non-static field references. */
+     static class Accessor extends DirectMethodHandle {
+         final Class<?> fieldType;
+-        final int      fieldOffset;
++        // IKVM uses a pointer-sized managed field identifier.
++        final long     fieldOffset;
+         private Accessor(MethodType mtype, LambdaForm form, MemberName member,
+-                         boolean crackable, int fieldOffset) {
++                         boolean crackable, long fieldOffset) {
+             super(mtype, form, member, crackable);
+             this.fieldType   = member.getFieldType();
+@@ -548,7 +548,5 @@
+     @ForceInline
+     /*non-public*/
+     static long fieldOffset(Object accessorObj) {
+-        // Note: We return a long because that is what Unsafe.getObject likes.
+-        // We store a plain int because it is more compact.
+         return ((Accessor)accessorObj).fieldOffset;
+     }
+diff --git a/sun/reflect/annotation/AnnotationType.java b/sun/reflect/annotation/AnnotationType.java
+--- a/sun/reflect/annotation/AnnotationType.java
++++ b/sun/reflect/annotation/AnnotationType.java
+@@ -144,14 +144,6 @@
+             annotationClass != Inherited.class) {
+-            JavaLangAccess jla = SharedSecrets.getJavaLangAccess();
+-            Map<Class<? extends Annotation>, Annotation> metaAnnotations =
+-                AnnotationParser.parseSelectAnnotations(
+-                    jla.getRawClassAnnotations(annotationClass),
+-                    jla.getConstantPool(annotationClass),
+-                    annotationClass,
+-                    Retention.class, Inherited.class
+-                );
+-            Retention ret = (Retention) metaAnnotations.get(Retention.class);
++            Retention ret = annotationClass.getDeclaredAnnotation(Retention.class);
+             retention = (ret == null ? RetentionPolicy.CLASS : ret.value());
+-            inherited = metaAnnotations.containsKey(Inherited.class);
++            inherited = annotationClass.isAnnotationPresent(Inherited.class);
+         }
+         else {
+diff --git a/jdk/internal/reflect/NativeConstructorAccessorImpl.java b/jdk/internal/reflect/NativeConstructorAccessorImpl.java
+--- a/jdk/internal/reflect/NativeConstructorAccessorImpl.java
++++ b/jdk/internal/reflect/NativeConstructorAccessorImpl.java
+@@ -25,23 +25,10 @@
+
+ package jdk.internal.reflect;
+
+-import sun.reflect.misc.ReflectUtil;
+-
+ import java.lang.reflect.*;
+-import jdk.internal.misc.Unsafe;
+-
+-/** Used only for the first few invocations of a Constructor;
+-    afterward, switches to bytecode-based implementation */
+
+ class NativeConstructorAccessorImpl extends ConstructorAccessorImpl {
+-    private static final Unsafe U = Unsafe.getUnsafe();
+-    private static final long GENERATED_OFFSET
+-        = U.objectFieldOffset(NativeConstructorAccessorImpl.class, "generated");
+-
+     private final Constructor<?> c;
+-    private DelegatingConstructorAccessorImpl parent;
+-    private int numInvocations;
+-    private volatile int generated;
+
+     NativeConstructorAccessorImpl(Constructor<?> c) {
+         this.c = c;
+@@ -52,33 +39,7 @@
+                IllegalArgumentException,
+                InvocationTargetException
+     {
+-        // We can't inflate a constructor belonging to a vm-anonymous class
+-        // because that kind of class can't be referred to by name, hence can't
+-        // be found from the generated bytecode.
+-        if (++numInvocations > ReflectionFactory.inflationThreshold()
+-                && !c.getDeclaringClass().isHidden()
+-                && generated == 0
+-                && U.compareAndSetInt(this, GENERATED_OFFSET, 0, 1)) {
+-            try {
+-                ConstructorAccessorImpl acc = (ConstructorAccessorImpl)
+-                    new MethodAccessorGenerator().
+-                        generateConstructor(c.getDeclaringClass(),
+-                                            c.getParameterTypes(),
+-                                            c.getExceptionTypes(),
+-                                            c.getModifiers());
+-                parent.setDelegate(acc);
+-            } catch (Throwable t) {
+-                // Throwable happens in generateConstructor, restore generated to 0
+-                generated = 0;
+-                throw t;
+-            }
+-        }
+-
+         return newInstance0(c, args);
+-    }
+-
+-    void setParent(DelegatingConstructorAccessorImpl parent) {
+-        this.parent = parent;
+     }
+
+     private static native Object newInstance0(Constructor<?> c, Object[] args)
+diff --git a/jdk/internal/reflect/ReflectionFactory.java b/jdk/internal/reflect/ReflectionFactory.java
+--- a/jdk/internal/reflect/ReflectionFactory.java
++++ b/jdk/internal/reflect/ReflectionFactory.java
+@@ -245,20 +245,8 @@
+             return new BootstrapConstructorAccessorImpl(c);
+         }
+
+-        if (noInflation && !c.getDeclaringClass().isHidden()) {
+-            return new MethodAccessorGenerator().
+-                generateConstructor(c.getDeclaringClass(),
+-                                    c.getParameterTypes(),
+-                                    c.getExceptionTypes(),
+-                                    c.getModifiers());
+-        } else {
+-            NativeConstructorAccessorImpl acc =
+-                new NativeConstructorAccessorImpl(c);
+-            DelegatingConstructorAccessorImpl res =
+-                new DelegatingConstructorAccessorImpl(acc);
+-            acc.setParent(res);
+-            return res;
+-        }
++        // IKVM's runtime supplies the constructor invocation.
++        return new NativeConstructorAccessorImpl(c);
+     }
+
+     //--------------------------------------------------------------------------
+@@ -455,16 +443,23 @@
+         return generateConstructor(cl, constructorToCall);
+     }
+
++    private static native Object newSerializationConstructorAccessor(
++            Class<?> type, Constructor<?> constructor);
++
++    private static native Object invokeSerializationConstructor(Object accessor, Object[] args)
++            throws InvocationTargetException;
++
+     private final Constructor<?> generateConstructor(Class<?> cl,
+                                                      Constructor<?> constructorToCall) {
+
+
+-        ConstructorAccessor acc = new MethodAccessorGenerator().
+-            generateSerializationConstructor(cl,
+-                                             constructorToCall.getParameterTypes(),
+-                                             constructorToCall.getExceptionTypes(),
+-                                             constructorToCall.getModifiers(),
+-                                             constructorToCall.getDeclaringClass());
++        Object accessor = newSerializationConstructorAccessor(cl, constructorToCall);
++        ConstructorAccessor acc = new SerializationConstructorAccessorImpl() {
++            @Override
++            public Object newInstance(Object[] args) throws InvocationTargetException {
++                return invokeSerializationConstructor(accessor, args);
++            }
++        };
+         Constructor<?> c = newConstructor(constructorToCall.getDeclaringClass(),
+                                           constructorToCall.getParameterTypes(),
+                                           constructorToCall.getExceptionTypes(),
+diff --git a/jdk/internal/reflect/Reflection.java b/jdk/internal/reflect/Reflection.java
+--- a/jdk/internal/reflect/Reflection.java
++++ b/jdk/internal/reflect/Reflection.java
+@@ -427,6 +427,7 @@
+      * are nestmates - that is, if they have the same nesthost as
+      * determined by the VM.
+      */
+-    public static native boolean areNestMates(Class<?> currentClass,
+-                                              Class<?> memberClass);
++    public static boolean areNestMates(Class<?> currentClass, Class<?> memberClass) {
++        return currentClass.isNestmateOf(memberClass);
++    }
+ }
+diff --git a/jdk/internal/module/ModuleReferences.java b/jdk/internal/module/ModuleReferences.java
+--- a/jdk/internal/module/ModuleReferences.java
++++ b/jdk/internal/module/ModuleReferences.java
+@@ -113,7 +113,8 @@
+                                              ModulePatcher patcher,
+                                              Path dir) {
+         Supplier<ModuleReader> supplier = () -> new ExplodedModuleReader(dir);
+-        return newModule(attrs, dir.toUri(), supplier, patcher, null);
++        HashSupplier hasher = (algorithm) -> ModuleHashes.computeExplodedHash(supplier, algorithm);
++        return newModule(attrs, dir.toUri(), supplier, patcher, hasher);
+     }
+
+
+diff --git a/jdk/internal/module/ModuleHashes.java b/jdk/internal/module/ModuleHashes.java
+--- a/jdk/internal/module/ModuleHashes.java
++++ b/jdk/internal/module/ModuleHashes.java
+@@ -108,15 +108,20 @@
+      * @throws UncheckedIOException if an I/O error occurs
+      */
+     private static byte[] computeHash(ModuleReader reader, String algorithm) {
++        return computeHash(reader, algorithm, false);
++    }
++
++    private static byte[] computeHash(ModuleReader reader, String algorithm, boolean exploded) {
+         MessageDigest md;
+         try {
+             md = MessageDigest.getInstance(algorithm);
+         } catch (NoSuchAlgorithmException e) {
+             throw new IllegalArgumentException(e);
+         }
+-        try {
++        try (var names = reader.list()) {
+             byte[] buf = new byte[32*1024];
+-            reader.list().sorted().forEach(rn -> {
++            // JMOD class sections contain files without explicit directory entries.
++            names.filter(name -> !exploded || !name.endsWith("/")).sorted().forEach(rn -> {
+                 md.update(rn.getBytes(StandardCharsets.UTF_8));
+                 try (InputStream in = reader.open(rn).orElseThrow()) {
+                     int n;
+@@ -142,6 +147,14 @@
+      * @throws IllegalArgumentException if digest algorithm is not supported
+      * @throws UncheckedIOException if an I/O error occurs
+      */
++    static byte[] computeExplodedHash(Supplier<ModuleReader> supplier, String algorithm) {
++        try (ModuleReader reader = supplier.get()) {
++            return computeHash(reader, algorithm, true);
++        } catch (IOException ioe) {
++            throw new UncheckedIOException(ioe);
++        }
++    }
++
+     static byte[] computeHash(Supplier<ModuleReader> supplier, String algorithm) {
+         try (ModuleReader reader = supplier.get()) {
+             return computeHash(reader, algorithm);
+diff --git a/jdk/internal/module/ModuleBootstrap.java b/jdk/internal/module/ModuleBootstrap.java
+--- a/jdk/internal/module/ModuleBootstrap.java
++++ b/jdk/internal/module/ModuleBootstrap.java
+@@ -258,6 +258,7 @@
+         // loaded then resources in java.base are available for error messages
+         // needed from here on.
+
++        ModuleFinder builtInModuleFinder = systemModuleFinder;
+         ModuleReference base = systemModuleFinder.find(JAVA_BASE).orElse(null);
+         if (base == null)
+             throw new InternalError(JAVA_BASE + " not found");
+@@ -439,7 +440,7 @@
+         }
+
+         // load/register the modules with the built-in class loaders
+-        loadModules(cf, clf);
++        loadModules(cf, clf, builtInModuleFinder);
+         Counters.add("jdk.module.boot.5.loadModulesTime");
+
+         // Step 6: Define all modules to the VM
+@@ -489,8 +490,11 @@
+     /**
+      * Load/register the modules to the built-in class loaders.
+      */
++    private static native void registerSystemModuleLoader(ClassLoader loader, String[] packages);
++
+     private static void loadModules(Configuration cf,
+-                                    Function<String, ClassLoader> clf) {
++                                    Function<String, ClassLoader> clf,
++                                    ModuleFinder builtInModuleFinder) {
+         for (ResolvedModule resolvedModule : cf.modules()) {
+             ModuleReference mref = resolvedModule.reference();
+             String name = resolvedModule.name();
+@@ -501,6 +505,9 @@
+                     BootLoader.loadModule(mref);
+                 }
+             } else if (loader instanceof BuiltinClassLoader) {
++                if (builtInModuleFinder.find(name).orElse(null) == mref) {
++                    registerSystemModuleLoader(loader, mref.descriptor().packages().toArray(String[]::new));
++                }
+                 ((BuiltinClassLoader) loader).loadModule(mref);
+             }
+         }
+diff --git a/jdk/internal/loader/BuiltinClassLoader.java b/jdk/internal/loader/BuiltinClassLoader.java
+--- a/jdk/internal/loader/BuiltinClassLoader.java
++++ b/jdk/internal/loader/BuiltinClassLoader.java
+@@ -735,8 +735,14 @@
+      *
+      * @return the resulting Class or {@code null} if not found
+      */
++    private native Class<?> findCompiledModuleClass(String name);
++
+     @SuppressWarnings("removal")
+     private Class<?> findClassInModuleOrNull(LoadedModule loadedModule, String cn) {
++        Class<?> compiled = findCompiledModuleClass(cn);
++        if (compiled != null) {
++            return compiled;
++        }
+         if (System.getSecurityManager() == null) {
+             return defineClass(cn, loadedModule);
+         } else {
+diff --git a/jdk/internal/misc/Unsafe.java b/jdk/internal/misc/Unsafe.java
+--- a/jdk/internal/misc/Unsafe.java
++++ b/jdk/internal/misc/Unsafe.java
+@@ -1408,9 +1408,18 @@
+                                                        Object x);
+
+     @IntrinsicCandidate
+-    public final native Object compareAndExchangeReference(Object o, long offset,
++    public final Object compareAndExchangeReference(Object o, long offset,
+                                                            Object expected,
+-                                                           Object x);
++                                                           Object x) {
++        Object previous;
++        do {
++            previous = getReferenceVolatile(o, offset);
++            if (previous != expected) {
++                return previous;
++            }
++        } while (!compareAndSetReference(o, offset, expected, x));
++        return previous;
++    }
+
+     @IntrinsicCandidate
+     public final Object compareAndExchangeReferenceAcquire(Object o, long offset,
+@@ -1469,9 +1478,18 @@
+                                                  int x);
+
+     @IntrinsicCandidate
+-    public final native int compareAndExchangeInt(Object o, long offset,
++    public final int compareAndExchangeInt(Object o, long offset,
+                                                   int expected,
+-                                                  int x);
++                                                  int x) {
++        int previous;
++        do {
++            previous = getIntVolatile(o, offset);
++            if (previous != expected) {
++                return previous;
++            }
++        } while (!compareAndSetInt(o, offset, expected, x));
++        return previous;
++    }
+
+     @IntrinsicCandidate
+     public final int compareAndExchangeIntAcquire(Object o, long offset,
+@@ -1516,26 +1534,9 @@
+     }
+
+     @IntrinsicCandidate
+-    public final byte compareAndExchangeByte(Object o, long offset,
++    public final native byte compareAndExchangeByte(Object o, long offset,
+                                              byte expected,
+-                                             byte x) {
+-        long wordOffset = offset & ~3;
+-        int shift = (int) (offset & 3) << 3;
+-        if (BIG_ENDIAN) {
+-            shift = 24 - shift;
+-        }
+-        int mask           = 0xFF << shift;
+-        int maskedExpected = (expected & 0xFF) << shift;
+-        int maskedX        = (x & 0xFF) << shift;
+-        int fullWord;
+-        do {
+-            fullWord = getIntVolatile(o, wordOffset);
+-            if ((fullWord & mask) != maskedExpected)
+-                return (byte) ((fullWord & mask) >> shift);
+-        } while (!weakCompareAndSetInt(o, wordOffset,
+-                                                fullWord, (fullWord & ~mask) | maskedX));
+-        return expected;
+-    }
++                                             byte x);
+
+     @IntrinsicCandidate
+     public final boolean compareAndSetByte(Object o, long offset,
+@@ -1587,30 +1588,9 @@
+     }
+
+     @IntrinsicCandidate
+-    public final short compareAndExchangeShort(Object o, long offset,
++    public final native short compareAndExchangeShort(Object o, long offset,
+                                                short expected,
+-                                               short x) {
+-        if ((offset & 3) == 3) {
+-            throw new IllegalArgumentException("Update spans the word, not supported");
+-        }
+-        long wordOffset = offset & ~3;
+-        int shift = (int) (offset & 3) << 3;
+-        if (BIG_ENDIAN) {
+-            shift = 16 - shift;
+-        }
+-        int mask           = 0xFFFF << shift;
+-        int maskedExpected = (expected & 0xFFFF) << shift;
+-        int maskedX        = (x & 0xFFFF) << shift;
+-        int fullWord;
+-        do {
+-            fullWord = getIntVolatile(o, wordOffset);
+-            if ((fullWord & mask) != maskedExpected) {
+-                return (short) ((fullWord & mask) >> shift);
+-            }
+-        } while (!weakCompareAndSetInt(o, wordOffset,
+-                                                fullWord, (fullWord & ~mask) | maskedX));
+-        return expected;
+-    }
++                                               short x);
+
+     @IntrinsicCandidate
+     public final boolean compareAndSetShort(Object o, long offset,
+@@ -1781,56 +1761,54 @@
+     public final boolean compareAndSetBoolean(Object o, long offset,
+                                               boolean expected,
+                                               boolean x) {
+-        return compareAndSetByte(o, offset, bool2byte(expected), bool2byte(x));
+-    }
+-
+-    @ForceInline
+-    public final boolean compareAndExchangeBoolean(Object o, long offset,
++        return compareAndExchangeBoolean(o, offset, expected, x) == expected;
++    }
++
++    @ForceInline
++    public final native boolean compareAndExchangeBoolean(Object o, long offset,
+                                                    boolean expected,
+-                                                   boolean x) {
+-        return byte2bool(compareAndExchangeByte(o, offset, bool2byte(expected), bool2byte(x)));
+-    }
++                                                   boolean x);
+
+     @ForceInline
+     public final boolean compareAndExchangeBooleanAcquire(Object o, long offset,
+                                                     boolean expected,
+                                                     boolean x) {
+-        return byte2bool(compareAndExchangeByteAcquire(o, offset, bool2byte(expected), bool2byte(x)));
++        return compareAndExchangeBoolean(o, offset, expected, x);
+     }
+
+     @ForceInline
+     public final boolean compareAndExchangeBooleanRelease(Object o, long offset,
+                                                        boolean expected,
+                                                        boolean x) {
+-        return byte2bool(compareAndExchangeByteRelease(o, offset, bool2byte(expected), bool2byte(x)));
++        return compareAndExchangeBoolean(o, offset, expected, x);
+     }
+
+     @ForceInline
+     public final boolean weakCompareAndSetBoolean(Object o, long offset,
+                                                   boolean expected,
+                                                   boolean x) {
+-        return weakCompareAndSetByte(o, offset, bool2byte(expected), bool2byte(x));
++        return compareAndSetBoolean(o, offset, expected, x);
+     }
+
+     @ForceInline
+     public final boolean weakCompareAndSetBooleanAcquire(Object o, long offset,
+                                                          boolean expected,
+                                                          boolean x) {
+-        return weakCompareAndSetByteAcquire(o, offset, bool2byte(expected), bool2byte(x));
++        return compareAndSetBoolean(o, offset, expected, x);
+     }
+
+     @ForceInline
+     public final boolean weakCompareAndSetBooleanRelease(Object o, long offset,
+                                                          boolean expected,
+                                                          boolean x) {
+-        return weakCompareAndSetByteRelease(o, offset, bool2byte(expected), bool2byte(x));
++        return compareAndSetBoolean(o, offset, expected, x);
+     }
+
+     @ForceInline
+     public final boolean weakCompareAndSetBooleanPlain(Object o, long offset,
+                                                        boolean expected,
+                                                        boolean x) {
+-        return weakCompareAndSetBytePlain(o, offset, bool2byte(expected), bool2byte(x));
++        return compareAndSetBoolean(o, offset, expected, x);
+     }
+
+     /**
+@@ -2016,9 +1994,18 @@
+                                                   long x);
+
+     @IntrinsicCandidate
+-    public final native long compareAndExchangeLong(Object o, long offset,
++    public final long compareAndExchangeLong(Object o, long offset,
+                                                     long expected,
+-                                                    long x);
++                                                    long x) {
++        long previous;
++        do {
++            previous = getLongVolatile(o, offset);
++            if (previous != expected) {
++                return previous;
++            }
++        } while (!compareAndSetLong(o, offset, expected, x));
++        return previous;
++    }
+
+     @IntrinsicCandidate
+     public final long compareAndExchangeLongAcquire(Object o, long offset,

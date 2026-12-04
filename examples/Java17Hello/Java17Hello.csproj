@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <JdkHome Condition="'$(JdkHome)' == ''">$(JAVA_HOME)</JdkHome>
+    <JavaToolSuffix Condition="$([MSBuild]::IsOSPlatform('Windows'))">.exe</JavaToolSuffix>
+    <JavaSource>$(MSBuildProjectDirectory)/Greeting.java</JavaSource>
+    <JavaOutput>$(MSBuildProjectDirectory)/obj/$(Configuration)/java17</JavaOutput>
+    <JavaJar>$(JavaOutput)/greeting.jar</JavaJar>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="IKVM17" Version="8.15.5-java17.8-qupath" />
+    <IkvmReference Include="$(JavaJar)" AssemblyName="Java17Greeting" AssemblyVersion="1.0.0.0" />
+  </ItemGroup>
+
+  <Target Name="BuildJava17Jar" BeforeTargets="GetIkvmReferenceItemsFromIkvmReferences"
+          Inputs="$(MSBuildProjectFullPath);$(JavaSource)" Outputs="$(JavaJar)">
+    <Error Condition="'$(JdkHome)' == '' Or !Exists('$(JdkHome)/bin/javac$(JavaToolSuffix)') Or !Exists('$(JdkHome)/bin/jar$(JavaToolSuffix)')"
+           Text="Set JAVA_HOME to a JDK with javac and jar that supports --release 17." />
+    <MakeDir Directories="$(JavaOutput)/classes" />
+    <Exec Command="&quot;$(JdkHome)/bin/javac$(JavaToolSuffix)&quot; --release 17 -encoding UTF-8 -d &quot;$(JavaOutput)/classes&quot; &quot;$(JavaSource)&quot;" />
+    <Exec Command="&quot;$(JdkHome)/bin/jar$(JavaToolSuffix)&quot; --create --file &quot;$(JavaJar)&quot; -C &quot;$(JavaOutput)/classes&quot; ." />
+  </Target>
+</Project>

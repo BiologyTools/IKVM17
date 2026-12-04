@@ -1,0 +1,50 @@
+<Project>
+    <ItemGroup>
+        <_Ikvm17Payload Include="win-x64" Root="$(PkgIKVM17_runtime_win-x64)" Shim="ikvm.dll" Compiler="ikvmc.exe" />
+        <_Ikvm17Payload Include="linux-x64" Root="$(PkgIKVM17_runtime_linux-x64)" Shim="libikvm.so" Compiler="ikvmc" />
+        <_Ikvm17Payload Include="linux-arm64" Root="$(PkgIKVM17_runtime_linux-arm64)" Shim="libikvm.so" Compiler="ikvmc" />
+        <_Ikvm17Payload Include="osx-x64" Root="$(PkgIKVM17_runtime_osx-x64)" Shim="libikvm.dylib" Compiler="ikvmc" />
+        <_Ikvm17Payload Include="osx-arm64" Root="$(PkgIKVM17_runtime_osx-arm64)" Shim="libikvm.dylib" Compiler="ikvmc" />
+    </ItemGroup>
+
+    <!-- Batch once per runtime so both image and compiler keep their own relative paths. -->
+    <Target Name="PackIkvm17Payloads" BeforeTargets="_GetPackageFiles" Outputs="%(_Ikvm17Payload.Identity)">
+        <PropertyGroup>
+            <_Ikvm17PackRid>%(_Ikvm17Payload.Identity)</_Ikvm17PackRid>
+            <_Ikvm17PackRoot>%(_Ikvm17Payload.Root)</_Ikvm17PackRoot>
+            <_Ikvm17PackImage>$(_Ikvm17PackRoot)\bootstrap\image</_Ikvm17PackImage>
+            <_Ikvm17PackCompiler>$(_Ikvm17PackRoot)\tools\$(_Ikvm17PackRid)</_Ikvm17PackCompiler>
+            <_Ikvm17PackShim>$(_Ikvm17PackRoot)\runtimes\$(_Ikvm17PackRid)\native\%(_Ikvm17Payload.Shim)</_Ikvm17PackShim>
+        </PropertyGroup>
+        <Error Condition=" '$(_Ikvm17PackRoot)' == '' " Text="Restore IKVM17.runtime.$(_Ikvm17PackRid) before packing IKVM17." />
+
+        <ItemGroup>
+            <_Ikvm17RequiredFile Include="$(_Ikvm17PackRoot)\lib\net8.0\IKVM.CoreLib.dll;$(_Ikvm17PackShim);$(_Ikvm17PackCompiler)\%(_Ikvm17Payload.Compiler);$(_Ikvm17PackRoot)\bootstrap\ikvm.properties;$(_Ikvm17PackImage)\modules\java.base\module-info.class;$(_Ikvm17PackImage)\lib\security\cacerts" />
+        </ItemGroup>
+        <Error Condition=" !Exists('%(_Ikvm17RequiredFile.Identity)') " Text="The $(_Ikvm17PackRid) payload is missing %(_Ikvm17RequiredFile.Identity)." />
+
+        <!-- The runtime and Java class library are also used by ikvmc. Keep one verified copy of each. -->
+        <GetFileHash Files="$(_Ikvm17PackRoot)\lib\net8.0\IKVM.Java.dll;$(_Ikvm17PackRoot)\lib\net8.0\IKVM.Runtime.dll">
+            <Output TaskParameter="Items" ItemName="_Ikvm17ApplicationAssemblies" />
+        </GetFileHash>
+        <GetFileHash Files="$(_Ikvm17PackCompiler)\IKVM.Java.dll;$(_Ikvm17PackCompiler)\IKVM.Runtime.dll">
+            <Output TaskParameter="Items" ItemName="_Ikvm17CompilerAssemblies" />
+        </GetFileHash>
+        <Error Condition=" '@(_Ikvm17ApplicationAssemblies->'%(FileHash)')' != '@(_Ikvm17CompilerAssemblies->'%(FileHash)')' "
+               Text="The application and compiler disagree on the Java 17 class library or runtime for $(_Ikvm17PackRid)." />
+
+        <ItemGroup>
+            <_Ikvm17ImageExclude Include="$(_Ikvm17PackImage)\bin\*.pdb;$(_Ikvm17PackImage)\bin\*.deps.json;$(_Ikvm17PackImage)\bin\*.runtimeconfig.json;$(_Ikvm17PackImage)\bin\*.dll.config" />
+            <!-- Some Linux baseline images contain an SDK-published .NET launcher. Its managed and .NET-native files belong outside java.home. -->
+            <_Ikvm17ImageExclude Condition=" Exists('$(_Ikvm17PackImage)\bin\java.dll') And $(_Ikvm17PackRid.StartsWith('linux-')) "
+                Include="$(_Ikvm17PackImage)\bin\*.dll;$(_Ikvm17PackImage)\bin\java;$(_Ikvm17PackImage)\bin\ikvm.properties;$(_Ikvm17PackImage)\bin\createdump;$(_Ikvm17PackImage)\bin\libSystem.*.so;$(_Ikvm17PackImage)\bin\libclr*.so;$(_Ikvm17PackImage)\bin\libcoreclr*.so;$(_Ikvm17PackImage)\bin\libhost*.so;$(_Ikvm17PackImage)\bin\libmscord*.so" />
+            <_Ikvm17ImageFile Include="$(_Ikvm17PackImage)\**\*" Exclude="@(_Ikvm17ImageExclude)" />
+            <_Ikvm17CompilerFile Include="$(_Ikvm17PackCompiler)\**\*" />
+            <_PackageFiles Include="$(_Ikvm17PackRoot)\lib\net8.0\IKVM.CoreLib.dll" PackagePath="runtime/$(_Ikvm17PackRid)/IKVM.CoreLib.dll" />
+            <_PackageFiles Include="$(_Ikvm17PackShim)" PackagePath="runtime/$(_Ikvm17PackRid)/native/%(_Ikvm17Payload.Shim)" />
+            <_PackageFiles Include="$(_Ikvm17PackRoot)\bootstrap\ikvm.properties" PackagePath="runtime/$(_Ikvm17PackRid)/bootstrap/ikvm.properties" />
+            <_PackageFiles Include="@(_Ikvm17ImageFile)" PackagePath="runtime/$(_Ikvm17PackRid)/bootstrap/image/" />
+            <_PackageFiles Include="@(_Ikvm17CompilerFile)" PackagePath="tools/$(_Ikvm17PackRid)/" />
+        </ItemGroup>
+    </Target>
+</Project>

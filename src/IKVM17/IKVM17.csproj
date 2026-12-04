@@ -1,0 +1,79 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net8.0</TargetFramework>
+        <PackageId Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">IKVM17</PackageId>
+        <PackageId Condition=" '$(IkvmBootstrapRuntimeIdentifier)' != '' ">IKVM17.runtime.$(IkvmBootstrapRuntimeIdentifier)</PackageId>
+        <IkvmBootstrapRuntimePackageVersion Condition=" '$(IkvmBootstrapRuntimePackageVersion)' == '' ">8.15.5-java17.5</IkvmBootstrapRuntimePackageVersion>
+        <PackageVersion Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">8.15.5-java17.6</PackageVersion>
+        <PackageVersion Condition=" '$(IkvmBootstrapRuntimeIdentifier)' != '' ">$(IkvmBootstrapRuntimePackageVersion)</PackageVersion>
+        <Description Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">IKVM OpenJDK 17 bootstrap runtime and compiler for .NET.</Description>
+        <Description Condition=" '$(IkvmBootstrapRuntimeIdentifier)' != '' ">IKVM OpenJDK 17 bootstrap runtime and compiler for $(IkvmBootstrapRuntimeIdentifier).</Description>
+        <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageProjectUrl>https://github.com/BiologyTools/ikvm</PackageProjectUrl>
+        <RepositoryUrl>$(PackageProjectUrl)</RepositoryUrl>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <IncludeSymbols>false</IncludeSymbols>
+        <UseIkvmTasks>true</UseIkvmTasks>
+        <UseIkvmToolReferences>false</UseIkvmToolReferences>
+        <IkvmBootstrapMSBuildVersion Condition=" '$(IkvmBootstrapMSBuildVersion)' == '' ">8.15.1</IkvmBootstrapMSBuildVersion>
+        <_IkvmBootstrapShim>libikvm.so</_IkvmBootstrapShim>
+        <_IkvmBootstrapShim Condition=" $(IkvmBootstrapRuntimeIdentifier.StartsWith('win-')) ">ikvm.dll</_IkvmBootstrapShim>
+        <_IkvmBootstrapShim Condition=" $(IkvmBootstrapRuntimeIdentifier.StartsWith('osx-')) ">libikvm.dylib</_IkvmBootstrapShim>
+        <_IkvmBootstrapCompiler>ikvmc</_IkvmBootstrapCompiler>
+        <_IkvmBootstrapCompiler Condition=" $(IkvmBootstrapRuntimeIdentifier.StartsWith('win-')) ">ikvmc.exe</_IkvmBootstrapCompiler>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="IKVM.MSBuild" Version="[$(IkvmBootstrapMSBuildVersion)]" />
+        <None Include="..\..\LICENSE.md" Pack="true" PackagePath="." />
+        <None Include="..\..\README.md" Pack="true" PackagePath="." />
+        <None Include="buildTransitive\IKVM17.props" Pack="true" PackagePath="buildTransitive/$(PackageId).props" />
+        <None Include="..\IKVM\buildTransitive\IKVM.props;..\IKVM\buildTransitive\IKVM.targets;..\IKVM\buildTransitive\IKVM.IkvmReference.*" Pack="true" PackagePath="buildTransitive/" />
+    </ItemGroup>
+
+    <ItemGroup Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">
+        <!-- These packages supply files at pack time. The resulting package contains their payloads. -->
+        <PackageReference Include="IKVM17.runtime.win-x64;IKVM17.runtime.linux-x64;IKVM17.runtime.linux-arm64;IKVM17.runtime.osx-x64;IKVM17.runtime.osx-arm64"
+                          Version="[$(IkvmBootstrapRuntimePackageVersion)]" PrivateAssets="all" ExcludeAssets="all" GeneratePathProperty="true" />
+        <None Update="lib\net8.0\_._" Pack="true" PackagePath="lib/net8.0/_._" />
+        <None Include="buildTransitive\IKVM17.Package.targets" Pack="true" PackagePath="buildTransitive/IKVM17.targets" />
+    </ItemGroup>
+
+    <ItemGroup Condition=" '$(IkvmBootstrapRuntimeIdentifier)' != '' ">
+        <None Include="buildTransitive\IKVM17.targets" Pack="true" PackagePath="buildTransitive/$(PackageId).targets" />
+    </ItemGroup>
+
+    <ItemGroup Condition=" '$(IkvmBootstrapDistribution)' != '' ">
+        <_IkvmBootstrapManaged Include="$(IkvmBootstrapDistribution)\launcher\IKVM.CoreLib.dll;$(IkvmBootstrapDistribution)\launcher\IKVM.Runtime.dll;$(IkvmBootstrapDistribution)\launcher\IKVM.Java.dll" />
+        <None Include="@(_IkvmBootstrapManaged)" Pack="true" PackagePath="lib/$(TargetFramework)/" />
+        <None Include="$(IkvmBootstrapDistribution)\launcher\$(_IkvmBootstrapShim)" Pack="true" PackagePath="runtimes/$(IkvmBootstrapRuntimeIdentifier)/native/" />
+        <None Include="$(IkvmBootstrapDistribution)\launcher\ikvm.properties" Pack="true" PackagePath="bootstrap/" />
+        <!-- NuGet appends glob-relative paths to these directory destinations. -->
+        <None Include="$(IkvmBootstrapDistribution)\launcher\image\**\*" Pack="true" PackagePath="bootstrap/image/" />
+        <None Include="$(IkvmBootstrapDistribution)\compiler\**\*" Exclude="$(IkvmBootstrapDistribution)\compiler\**\*.pdb" Pack="true" PackagePath="tools/$(IkvmBootstrapRuntimeIdentifier)/" />
+    </ItemGroup>
+
+    <Target Name="ValidateIkvmBootstrapPackage" BeforeTargets="_GetPackageFiles">
+        <Error Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' And '$(IkvmBootstrapDistribution)' != '' " Text="Set IkvmBootstrapRuntimeIdentifier to the runtime identifier of the staged distribution." />
+    </Target>
+
+    <Target Name="ValidateIkvmBootstrapDistribution" BeforeTargets="_GetPackageFiles" Condition=" '$(IkvmBootstrapRuntimeIdentifier)' != '' ">
+        <Error Condition=" '$(IkvmBootstrapDistribution)' == '' " Text="Set IkvmBootstrapDistribution to the staged Java 17 distribution directory." />
+        <Error Condition=" !Exists('%(_IkvmBootstrapManaged.Identity)') " Text="Bootstrap reference not found at '%(_IkvmBootstrapManaged.Identity)'." />
+        <Error Condition=" !Exists('$(IkvmBootstrapDistribution)\launcher\$(_IkvmBootstrapShim)') " Text="The staged launcher does not contain $(_IkvmBootstrapShim)." />
+        <Error Condition=" !Exists('$(IkvmBootstrapDistribution)\launcher\ikvm.properties') Or !Exists('$(IkvmBootstrapDistribution)\launcher\image\modules\java.base\module-info.class') " Text="The staged launcher does not contain the Java 17 runtime image and its properties file." />
+        <Error Condition=" !Exists('$(IkvmBootstrapDistribution)\compiler\$(_IkvmBootstrapCompiler)') " Text="The staged compiler does not contain $(_IkvmBootstrapCompiler). Publish ikvmc for $(IkvmBootstrapRuntimeIdentifier) before staging." />
+    </Target>
+
+    <Import Project="IKVM17.Pack.targets" Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' " />
+
+    <Target Name="MakeGeneratedPropsFile" BeforeTargets="_GetPackageFiles">
+        <WriteLinesToFile File="$(IntermediateOutputPath)generated.props" Lines="&lt;Project&gt;&lt;PropertyGroup&gt;&lt;IkvmVersion&gt;$(PackageVersion)&lt;/IkvmVersion&gt;&lt;/PropertyGroup&gt;&lt;/Project&gt;" Overwrite="true" WriteOnlyWhenDifferent="true" />
+        <ItemGroup>
+            <_PackageFiles Include="$(IntermediateOutputPath)generated.props" PackagePath="targets/generated.props" />
+        </ItemGroup>
+    </Target>
+
+    <Import Project="..\..\IKVM.deps.targets" />
+</Project>

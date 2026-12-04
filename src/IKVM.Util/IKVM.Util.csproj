@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks>net472;net6.0;net8.0</TargetFrameworks>
+        <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="IKVM.MSBuild.Tasks" />
+        <InternalsVisibleTo Include="IKVM.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="System.IO.Compression" Version="4.3.0" />
+        <PackageReference Include="System.Memory" Version="4.6.3" />
+        <PackageReference Include="System.ValueTuple" Version="4.5.0" />
+        <PackageReference Include="IKVM.ByteCode" Version="9.3.13" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\IKVM.CoreLib\IKVM.CoreLib.csproj" />
+    </ItemGroup>
+
+</Project>

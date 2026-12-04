@@ -1,0 +1,49 @@
+<Project>
+    <Import Sdk="IKVM.Clang.Sdk" Project="Sdk.props" />
+    <Import Project="..\..\..\targets\lib.props" />
+
+    <PropertyGroup>
+        <TargetName>$(OpenJdk17WindowsLibrary)</TargetName>
+        <OutputType>dll</OutputType>
+        <LanguageStandard>c99</LanguageStandard>
+        <IntermediateOutputPath>$(OpenJdk17WindowsBuildDirectory)\obj\</IntermediateOutputPath>
+        <OutputPath>$(OpenJdk17WindowsBuildDirectory)\bin\</OutputPath>
+        <_OpenJdkSource>$(OpenJdk17SourceDirectory)\src</_OpenJdkSource>
+        <_OpenJdkBase>$(_OpenJdkSource)\java.base</_OpenJdkBase>
+        <_OpenJdkShare>$(_OpenJdkBase)\share\native</_OpenJdkShare>
+        <_OpenJdkWindows>$(_OpenJdkBase)\windows\native</_OpenJdkWindows>
+    </PropertyGroup>
+    <ItemGroup>
+        <PreprocessorDefinitions Include="WIN32_LEAN_AND_MEAN;_WINSOCK_DEPRECATED_NO_WARNINGS" />
+        <IncludeDirectories Include="$(OpenJdk17WindowsBuildDirectory)\headers;$(OpenJdk17Home)\include;$(OpenJdk17Home)\include\win32" />
+        <IncludeDirectories Include="$(_OpenJdkShare)\libjava;$(_OpenJdkWindows)\libjava;$(_OpenJdkSource)\hotspot\share\include;$(_OpenJdkSource)\hotspot\os\windows\include" />
+        <LibraryDirectories Include="..\..\libjvm\obj\$(Configuration)\win-x64;..\..\libiava\obj\$(Configuration)\win-x64" />
+        <Dependencies Include="jvm;iava" />
+    </ItemGroup>
+    <ItemGroup Condition=" '$(TargetName)' == 'net' Or '$(TargetName)' == 'nio' ">
+        <IncludeDirectories Include="$(_OpenJdkShare)\libnet;$(_OpenJdkWindows)\libnet" />
+        <AdditionalCompileOptions Include="-Wno-incompatible-pointer-types;-Wno-int-conversion" />
+        <Dependencies Include="ws2_32;advapi32" />
+    </ItemGroup>
+    <ItemGroup Condition=" '$(TargetName)' == 'net' ">
+        <Compile Include="$(_OpenJdkShare)\libnet\*.c;$(_OpenJdkWindows)\libnet\*.c" />
+        <Dependencies Include="secur32;iphlpapi;winhttp" />
+    </ItemGroup>
+    <ItemGroup Condition=" '$(TargetName)' == 'nio' ">
+        <Compile Include="$(_OpenJdkShare)\libnio\ch\NativeSocketAddress.c;$(_OpenJdkWindows)\libnio\ch\*.c;$(_OpenJdkWindows)\libnio\fs\*.c;$(_OpenJdkWindows)\libnio\MappedMemoryUtils.c" />
+        <IncludeDirectories Include="$(_OpenJdkShare)\libnio\ch;$(_OpenJdkWindows)\libnio\ch" />
+        <LibraryDirectories Include="$(OpenJdk17WindowsNetDirectory)" />
+        <Dependencies Include="net;mswsock" />
+    </ItemGroup>
+    <ItemGroup Condition=" '$(TargetName)' == 'javajpeg' ">
+        <Compile Include="$(_OpenJdkSource)\java.desktop\share\native\libjavajpeg\*.c" />
+        <IncludeDirectories Include="$(_OpenJdkSource)\java.desktop\share\native\libjavajpeg" />
+    </ItemGroup>
+
+    <Import Sdk="IKVM.Clang.Sdk" Project="Sdk.targets" />
+    <Import Project="..\..\..\targets\lib.targets" />
+
+    <Target Name="CopyNetworkImportLibrary" AfterTargets="Build" Condition=" '$(TargetName)' == 'net' ">
+        <Copy SourceFiles="$(IntermediateOutputPath)net.lib" DestinationFolder="$(OutputPath)" />
+    </Target>
+</Project>

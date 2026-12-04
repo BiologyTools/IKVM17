@@ -1,0 +1,69 @@
+﻿<Project>
+    <Import Project="$(MSBuildThisFileDirectory)..\IKVM.NET.Sdk\Sdk\Sdk.props" />
+
+    <PropertyGroup>
+        <TargetFrameworks>net472;net6.0;net8.0</TargetFrameworks>
+        <PackageId>IKVM.Java</PackageId>
+        <IkvmJavaRuntimeIdentifier>ref</IkvmJavaRuntimeIdentifier>
+        <EnableDefaultItems>false</EnableDefaultItems>
+        <DebugSymbols>false</DebugSymbols>
+        <DebugType>none</DebugType>
+        <TargetsTriggeredByCompilation>$(TargetsTriggeredByCompilation);ConvertRefAssembly</TargetsTriggeredByCompilation>
+        <EnableJavaRefPlugin Condition=" '$(EnableJavaRefPlugin)' == '' ">false</EnableJavaRefPlugin>
+        <JavaRefPluginDirectory Condition=" '$(JavaRefPluginDirectory)' == '' ">$(IntermediateOutputPath)maven</JavaRefPluginDirectory>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="JetBrains.Refasmer.CliTool" Version="2.0.1">
+            <PrivateAssets>all</PrivateAssets>
+            <ExcludeAssets>all</ExcludeAssets>
+            <GeneratePathProperty>true</GeneratePathProperty>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="SocketOptionRegistry.java" />
+        <None Include="map.xml" />
+		<None Include="dep.pom" />
+        <None Include="*.props" />
+        <None Include="*.targets" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="SocketOptionRegistry.java" />
+    </ItemGroup>
+
+	<Target Name="DownloadMavenArtifacts" Condition=" '$(EnableJavaRefPlugin)' == 'true' " Inputs="dep.pom" Outputs="$(JavaRefPluginDirectory)\.stamp">
+		<ItemGroup>
+			<_Existing Include="$(JavaRefPluginDirectory)\**\*" />
+		</ItemGroup>
+		
+		<Delete Files="@(_Existing)" />
+		<Exec Command="mvn org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -f dep.pom -DoutputDirectory=$(JavaRefPluginDirectory)" />
+		<Touch Files="$(JavaRefPluginDirectory)\.stamp" AlwaysCreate="true" ForceTouch="true" />
+		
+		<ItemGroup>
+			<FileWrites Include="$(JavaRefPluginDirectory)\**\*" />
+		</ItemGroup>
+	</Target>
+    
+    <Target Name="ConfigureJavaPlugins" Condition=" '$(EnableJavaRefPlugin)' == 'true' " BeforeTargets="CompileJava;_CompileJavaResponseFile" DependsOnTargets="DownloadMavenArtifacts">
+		<ItemGroup>
+			<_Jars Remove="@(_Jars)" />
+			<_Jars Include="$(JavaRefPluginDirectory)\*.jar" />
+			<Classpath Include="@(_Jars->'%(FullPath)')" />
+			<JavaCompilerPlugins Include="JavaRef ignorePackage=ikvm.runtime" />
+		</ItemGroup>
+    </Target>
+
+    <Target Name="ConvertRefAssembly">
+        <ItemGroup>
+            <RefasmerCliTool Include="$(PkgJetBrains_Refasmer_CliTool)\tools\net6.0\any\RefasmerCliTool.dll" />
+        </ItemGroup>
+        <Exec Command="dotnet exec @(RefasmerCliTool) --refasm --overwrite --noattr --all &quot;@(IntermediateAssembly)&quot; " />
+    </Target>
+
+    <Import Project="..\IKVM.Java\IKVM.Java.runtime.props" />
+    <Import Project="$(MSBuildThisFileDirectory)..\IKVM.NET.Sdk\Sdk\Sdk.targets" />
+    <Import Project="..\IKVM.Java\IKVM.Java.runtime.targets" />
+</Project>

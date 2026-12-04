@@ -1,0 +1,59 @@
+﻿<Project Sdk="Microsoft.Build.NoTargets">
+
+    <PropertyGroup>
+        <TargetFrameworks>net472;net6.0;net8.0</TargetFrameworks>
+        <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+		<Authors>Erik Repo; Jerome Haltom; Shad Storhaug;</Authors>
+        <PackageId>IKVM11</PackageId>
+        <Description>Java SE 11 Virtual Machine for .NET</Description>
+		<PackageTags>java11;ikvm</PackageTags>
+		<PackageReleaseNotes>This release restores the complete IKVM11 runtime on Intel and Apple Silicon Macs and fixes native Java AWT initialization for embedded ImageJ dialogs. Includes IKVM.Java.dll, IKVM.Runtime.dll, and IKVM.CoreLib.dll for .NET 6 and .NET 8 or later on macOS. Bundles the corrected AWT libraries with the JNI_OnLoad initializer. MSBuild automatically copies the libraries for the target Mac architecture into the IKVM runtime image.</PackageReleaseNotes>
+		<Version>8.15.5</Version>
+		<PackageVersion>8.15.5</PackageVersion>
+		<PackageProjectUrl>https://github.com/BiologyTools/ikvm</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/BiologyTools/ikvm</RepositoryUrl>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.config</AllowedOutputExtensionsInPackageBuildOutputFolder>
+        <NoWarn>NU5118</NoWarn>
+		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+        <ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
+        <PackIkvmJava>true</PackIkvmJava>
+	    <PackIkvmLibs>true</PackIkvmLibs>
+	    <PackIkvmDlls>true</PackIkvmDlls>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="buildTransitive\**\*" Pack="true" PackagePath="buildTransitive\%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="..\..\LICENSE.md" Pack="true" PackagePath="." />
+        <None Include="..\..\README.md" Pack="true" PackagePath="." />
+        <None Include="..\..\ikvm.snk" Pack="true" PackagePath="." />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\IKVM.MSBuild\IKVM.MSBuild.msbuildproj" SetTargetFramework="TargetFramework=$(TargetFramework)" SkipGetTargetFrameworkProperties="true">
+            <ReferenceOutputAssembly>true</ReferenceOutputAssembly>
+            <Version>[$(PackageVersion)]</Version>
+        </ProjectReference>
+        <ProjectReference Include="..\IKVM.Image\IKVM.Image.csproj" SetTargetFramework="TargetFramework=$(TargetFramework)" SkipGetTargetFrameworkProperties="true">
+            <ReferenceOutputAssembly>true</ReferenceOutputAssembly>
+            <Version>[$(PackageVersion)]</Version>
+        </ProjectReference>
+    </ItemGroup>
+
+    <Target Name="MakeGeneratedPropsFile" Outputs="$(IntermediateOutputPath)generated.props" BeforeTargets="_GetPackageFiles">
+        <ItemGroup>
+            <_GeneratedPropsFileLine Include="&lt;Project&gt;&lt;PropertyGroup&gt;&lt;IkvmVersion&gt;$(PackageVersion)&lt;/IkvmVersion&gt;&lt;/PropertyGroup&gt;&lt;/Project&gt;" />
+        </ItemGroup>
+        <WriteLinesToFile File="$(IntermediateOutputPath)generated.props" Lines="@(_GeneratedPropsFileLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+        <ItemGroup>
+            <_PackageFiles Include="$(IntermediateOutputPath)generated.props" PackagePath="targets\generated.props" />
+        </ItemGroup>
+    </Target>
+
+    <Import Project="$(MSBuildThisFileDirectory)..\..\IKVM.deps.targets" />
+    <Import Project="$(MSBuildThisFileDirectory)..\..\IKVM.refs.targets" />
+</Project>

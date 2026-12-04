@@ -1,0 +1,43 @@
+<Project>
+    <PropertyGroup Condition=" '$(TargetFramework)' != '' ">
+        <_Ikvm17PackageDirectory>$(MSBuildThisFileDirectory)..\</_Ikvm17PackageDirectory>
+        <_Ikvm17TargetRid>$(RuntimeIdentifier)</_Ikvm17TargetRid>
+        <_Ikvm17TargetRid Condition=" '$(_Ikvm17TargetRid)' == '' ">$(NETCoreSdkPortableRuntimeIdentifier)</_Ikvm17TargetRid>
+        <_Ikvm17RuntimeDirectory>$(_Ikvm17PackageDirectory)runtime\$(_Ikvm17TargetRid)</_Ikvm17RuntimeDirectory>
+        <_Ikvm17TargetTools>$(_Ikvm17PackageDirectory)tools\$(_Ikvm17TargetRid)</_Ikvm17TargetTools>
+    </PropertyGroup>
+
+    <!-- Each project stages its selected image. Project references can use a different RID from their caller. -->
+    <ItemGroup Condition=" Exists('$(_Ikvm17RuntimeDirectory)\IKVM.CoreLib.dll') ">
+        <!-- Supply the complete application assembly set so resolution skips compiler-only assemblies next to the shared DLLs. -->
+        <Reference Include="$(_Ikvm17RuntimeDirectory)\IKVM.CoreLib.dll;$(_Ikvm17TargetTools)\IKVM.Runtime.dll;$(_Ikvm17TargetTools)\IKVM.Java.dll" Private="true" ExternallyResolved="true" />
+        <_Ikvm17RuntimeFile Include="$(_Ikvm17RuntimeDirectory)\bootstrap\**\*" TargetPath="%(RecursiveDir)%(Filename)%(Extension)" />
+        <_Ikvm17RuntimeFile Include="$(_Ikvm17RuntimeDirectory)\native\*" TargetPath="%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <Target Name="ValidateIkvm17PackageRuntime" BeforeTargets="PrepareForBuild" Condition=" '$(TargetFramework)' != '' ">
+        <Error Condition=" !Exists('$(_Ikvm17RuntimeDirectory)\IKVM.CoreLib.dll') " Text="IKVM17 has no runtime for '$(_Ikvm17TargetRid)'. Supported runtime identifiers are win-x64, linux-x64, linux-arm64, osx-x64, and osx-arm64." />
+    </Target>
+
+    <Target Name="SelectIkvm17Compiler" BeforeTargets="_CompileIkvmReferences" Condition=" '@(IkvmReferenceItem)' != '' ">
+        <PropertyGroup>
+            <IkvmCompilerToolPath>$([MSBuild]::NormalizeDirectory('$(_Ikvm17PackageDirectory)', 'tools', '$(IkvmToolRuntime)'))</IkvmCompilerToolPath>
+            <IkvmCompilerToolPath Condition=" '$(IkvmBootstrapCompilerDirectory)' != '' ">$(IkvmBootstrapCompilerDirectory)</IkvmCompilerToolPath>
+        </PropertyGroup>
+        <Error Condition=" !Exists('$(IkvmCompilerToolPath)\ikvmc') And !Exists('$(IkvmCompilerToolPath)\ikvmc.exe') " Text="Set IkvmBootstrapCompilerDirectory to the Java 17 ikvmc directory for the build host $(IkvmToolRuntime)." />
+    </Target>
+
+    <Target Name="CopyIkvm17RuntimeToOutput" AfterTargets="CopyFilesToOutputDirectory" Condition=" '@(_Ikvm17RuntimeFile)' != '' And '$(DesignTimeBuild)' != 'true' ">
+        <Copy SourceFiles="@(_Ikvm17RuntimeFile)" DestinationFiles="@(_Ikvm17RuntimeFile->'$(OutDir)%(TargetPath)')" SkipUnchangedFiles="true">
+            <Output TaskParameter="CopiedFiles" ItemName="FileWrites" />
+        </Copy>
+    </Target>
+
+    <Target Name="IncludeIkvm17RuntimeInPublish" BeforeTargets="ComputeResolvedFilesToPublishList" Condition=" '@(_Ikvm17RuntimeFile)' != '' ">
+        <ItemGroup>
+            <ResolvedFileToPublish Include="@(_Ikvm17RuntimeFile)" RelativePath="%(_Ikvm17RuntimeFile.TargetPath)" CopyToPublishDirectory="PreserveNewest" />
+        </ItemGroup>
+    </Target>
+
+    <Import Project="IKVM.targets" />
+</Project>

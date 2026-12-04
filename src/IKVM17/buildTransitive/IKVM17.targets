@@ -1,0 +1,27 @@
+<Project>
+    <PropertyGroup>
+        <_Ikvm17PackageRoot>$(MSBuildThisFileDirectory)..\</_Ikvm17PackageRoot>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="$(_Ikvm17PackageRoot)bootstrap\**\*" Link="%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <Target Name="ValidateIkvm17RuntimeIdentifier" BeforeTargets="PrepareForBuild" Condition=" '$(TargetFramework)' != '' ">
+        <PropertyGroup>
+            <_Ikvm17RuntimeIdentifier>$(RuntimeIdentifier)</_Ikvm17RuntimeIdentifier>
+            <_Ikvm17RuntimeIdentifier Condition=" '$(_Ikvm17RuntimeIdentifier)' == '' ">$(NETCoreSdkPortableRuntimeIdentifier)</_Ikvm17RuntimeIdentifier>
+        </PropertyGroup>
+        <Error Condition=" !Exists('$(_Ikvm17PackageRoot)runtimes\$(_Ikvm17RuntimeIdentifier)\native') " Text="Use the IKVM17 runtime package for $(_Ikvm17RuntimeIdentifier)." />
+    </Target>
+
+    <Target Name="SelectIkvm17Compiler" BeforeTargets="_CompileIkvmReferences" Condition=" '@(IkvmReferenceItem)' != '' ">
+        <PropertyGroup>
+            <IkvmCompilerToolPath>$([System.IO.Path]::GetFullPath('$(_Ikvm17PackageRoot)tools\$(IkvmToolRuntime)'))</IkvmCompilerToolPath>
+            <IkvmCompilerToolPath Condition=" '$(IkvmBootstrapCompilerDirectory)' != '' ">$(IkvmBootstrapCompilerDirectory)</IkvmCompilerToolPath>
+        </PropertyGroup>
+        <Error Condition=" !Exists('$(IkvmCompilerToolPath)\ikvmc') And !Exists('$(IkvmCompilerToolPath)\ikvmc.exe') " Text="Set IkvmBootstrapCompilerDirectory to the Java 17 ikvmc directory for the build host $(IkvmToolRuntime)." />
+    </Target>
+
+    <Import Project="IKVM.targets" />
+</Project>

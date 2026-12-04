@@ -1,0 +1,39 @@
+﻿<Project>
+    <Import Sdk="Microsoft.NET.Sdk" Project="Sdk.props" />
+    <Import Project="$(MSBuildThisFileDirectory)..\IKVM\buildTransitive\IKVM.props" />
+    <Import Project="$(MSBuildThisFileDirectory)..\IKVM.MSBuild\buildTransitive\IKVM.MSBuild.props" />
+    
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFrameworks Condition=" '$(IkvmBootstrapJavaAssembly)' == '' ">net472;net6.0;net8.0</TargetFrameworks>
+        <TargetFramework Condition=" '$(IkvmBootstrapJavaAssembly)' != '' ">net8.0</TargetFramework>
+        <RuntimeIdentifiers>$(_SupportedImageBinRuntimes)</RuntimeIdentifiers>
+        <SelfContained Condition=" '$(IkvmBootstrapJavaAssembly)' == '' ">true</SelfContained>
+        <RootNamespace>ikvm.tools.java</RootNamespace>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+    </PropertyGroup>
+
+    <Import Project="$(MSBuildThisFileDirectory)..\..\IKVM.deps.targets" />
+
+    <!-- Copy-local references register the prebuilt bootstrap assemblies in java.deps.json. -->
+    <ItemGroup Condition=" '$(IkvmBootstrapJavaAssembly)' != '' ">
+        <_IkvmBootstrapReference Include="$(IkvmBootstrapJavaAssembly)" />
+        <_IkvmBootstrapReference Include="$(IkvmBootstrapRuntimeDirectory)\IKVM.Runtime.dll;$(IkvmBootstrapRuntimeDirectory)\IKVM.CoreLib.dll" />
+        <Reference Include="@(_IkvmBootstrapReference)" Private="true" />
+        <None Include="$(IkvmBootstrapNativeLibrary)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <Target Name="ValidateIkvmBootstrapLauncher" BeforeTargets="ResolveAssemblyReferences" Condition=" '$(IkvmBootstrapJavaAssembly)' != '' ">
+        <Error Condition=" '$(IkvmBootstrapRuntimeDirectory)' == '' " Text="Set IkvmBootstrapRuntimeDirectory to the directory containing IKVM.Runtime.dll and IKVM.CoreLib.dll." />
+        <Error Condition=" !Exists('%(_IkvmBootstrapReference.Identity)') " Text="Bootstrap reference not found at '%(_IkvmBootstrapReference.Identity)'." />
+        <Error Condition=" !Exists('$(IkvmBootstrapNativeLibrary)') " Text="Set IkvmBootstrapNativeLibrary to the path of the IKVM native shim for the target runtime." />
+    </Target>
+
+    <Import Sdk="Microsoft.NET.Sdk" Project="Sdk.targets" Condition=" '$(IkvmBootstrapJavaAssembly)' != '' " />
+    <ImportGroup Condition=" '$(IkvmBootstrapJavaAssembly)' == '' ">
+        <Import Project="$(MSBuildThisFileDirectory)..\..\IKVM.refs.targets" />
+        <Import Project="$(MSBuildThisFileDirectory)..\IKVM.NET.Sdk\Sdk\Sdk.targets" />
+        <Import Project="$(MSBuildThisFileDirectory)..\IKVM\buildTransitive\IKVM.targets" />
+        <Import Project="$(MSBuildThisFileDirectory)..\IKVM.MSBuild\buildTransitive\IKVM.MSBuild.targets" />
+    </ImportGroup>
+</Project>

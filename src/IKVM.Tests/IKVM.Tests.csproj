@@ -1,0 +1,229 @@
+﻿<Project>
+    <Import Sdk="MSTest.Sdk" Project="Sdk.props" />
+    <Import Project="$(MSBuildThisFileDirectory)..\IKVM\buildTransitive\IKVM.props" />
+    <Import Project="$(MSBuildThisFileDirectory)..\IKVM.MSBuild\buildTransitive\IKVM.MSBuild.props" />
+
+    <PropertyGroup>
+        <TargetFrameworks>net472;net6.0;net7.0;net8.0;net10.0</TargetFrameworks>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <PreserveCompilationContext>true</PreserveCompilationContext>
+        <ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
+        <LangVersion>12</LangVersion>
+        <RunSettingsFilePath>$(MSBuildProjectDirectory)\IKVM.Tests.runsettings</RunSettingsFilePath>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Remove="**\*.java" />
+        <None Remove="Runtime\Vfs\VfsTestResource.txt" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="**\*.java" />
+        <EmbeddedResource Include="Runtime\Vfs\VfsTestResource.txt" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="..\..\ext\helloworld\*.jar" LinkBase="helloworld">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="FluentAssertions" Version="6.12.0" />
+        <PackageReference Include="Microsoft.CSharp" Version="4.7.0" />
+        <PackageReference Include="System.Net.Http" Version="4.3.4" />
+        <PackageReference Include="Mono.Posix" Version="7.1.0-final.1.21458.1" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\IKVM.Java.Extensions\IKVM.Java.Extensions.csproj" />
+        <ProjectReference Include="..\IKVM.Image\IKVM.Image.csproj" />
+        <ProjectReference Include="..\IKVM.Image.JRE\IKVM.Image.JRE.csproj" />
+        <ProjectReference Include="..\IKVM.Image.JDK\IKVM.Image.JDK.csproj" />
+        <ProjectReference Include="..\IKVM.Java.Tests.Util\IKVM.Java.Tests.Util.csproj" />
+        <ProjectReference Include="..\IKVM.Tests.Util\IKVM.Tests.Util.csproj" />
+        <ProjectReference Include="..\IKVM.Tools.Runner\IKVM.Tools.Runner.csproj" />
+        <ProjectReference Include="..\IKVM.Util\IKVM.Util.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <DotNetClangProjectReference Include="..\libikvm-tests\libikvm-tests.clangproj" />
+    </ItemGroup>
+
+    <Choose>
+        <When Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net472'))">
+            <ItemGroup>
+                <IncludeProjectReference Include="..\IKVM.Runtime\IKVM.Runtime.csproj">
+                    <SetTargetFramework>TargetFramework=net472</SetTargetFramework>
+                    <IncludeTargetPath>lib\net472\</IncludeTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </IncludeProjectReference>
+                <IncludeProjectReference Include="..\IKVM.Java\IKVM.Java.ikvmproj">
+                    <SetTargetFramework>TargetFramework=net472</SetTargetFramework>
+                    <IncludeTargetPath>lib\net472\</IncludeTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </IncludeProjectReference>
+            </ItemGroup>
+        </When>
+        <When Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">
+            <ItemGroup>
+                <IncludeProjectReference Include="..\IKVM.Runtime\IKVM.Runtime.csproj">
+                    <SetTargetFramework>TargetFramework=net8.0</SetTargetFramework>
+                    <IncludeTargetPath>lib\net8.0\</IncludeTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </IncludeProjectReference>
+                <IncludeProjectReference Include="..\IKVM.Java\IKVM.Java.ikvmproj">
+                    <SetTargetFramework>TargetFramework=net8.0</SetTargetFramework>
+                    <IncludeTargetPath>lib\net8.0\</IncludeTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </IncludeProjectReference>
+            </ItemGroup>
+        </When>
+        <When Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net6.0'))">
+            <ItemGroup>
+                <IncludeProjectReference Include="..\IKVM.Runtime\IKVM.Runtime.csproj">
+                    <SetTargetFramework>TargetFramework=net6.0</SetTargetFramework>
+                    <IncludeTargetPath>lib\net6.0\</IncludeTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </IncludeProjectReference>
+                <IncludeProjectReference Include="..\IKVM.Java\IKVM.Java.ikvmproj">
+                    <SetTargetFramework>TargetFramework=net6.0</SetTargetFramework>
+                    <IncludeTargetPath>lib\net6.0\</IncludeTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </IncludeProjectReference>
+            </ItemGroup>
+        </When>
+    </Choose>
+
+    <Choose>
+        <When Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net472'))">
+            <ItemGroup>
+                <PublishProjectReference Include="..\ikvmc\ikvmc.csproj" Condition="$(_EnabledToolRuntimes.Contains(';win-x64;'))">
+                    <SetTargetFramework>TargetFramework=net472</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=win-x64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmc\net472\win-x64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmstub\ikvmstub.csproj" Condition="$(_EnabledToolRuntimes.Contains(';win-x64;'))">
+                    <SetTargetFramework>TargetFramework=net472</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=win-x64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmstub\net472\win-x64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmc\ikvmc.csproj" Condition="$(_EnabledToolRuntimes.Contains(';win-arm64;'))">
+                    <SetTargetFramework>TargetFramework=net472</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=win-arm64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmc\net472\win-arm64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmstub\ikvmstub.csproj" Condition="$(_EnabledToolRuntimes.Contains(';win-arm64;'))">
+                    <SetTargetFramework>TargetFramework=net472</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=win-arm64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmstub\net472\win-arm64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+            </ItemGroup>
+        </When>
+        <When Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net6.0'))">
+            <ItemGroup>
+                <PublishProjectReference Include="..\ikvmc\ikvmc.csproj" Condition="$(_EnabledToolRuntimes.Contains(';win-x64;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=win-x64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmc\net10.0\win-x64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmstub\ikvmstub.csproj" Condition="$(_EnabledToolRuntimes.Contains(';win-x64;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=win-x64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmstub\net10.0\win-x64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmc\ikvmc.csproj" Condition="$(_EnabledToolRuntimes.Contains(';win-arm64;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=win-arm64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmc\net10.0\win-arm64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmstub\ikvmstub.csproj" Condition="$(_EnabledToolRuntimes.Contains(';win-arm64;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=win-arm64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmstub\net10.0\win-arm64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmc\ikvmc.csproj" Condition="$(_EnabledToolRuntimes.Contains(';linux-x64;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=linux-x64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmc\net10.0\linux-x64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmstub\ikvmstub.csproj" Condition="$(_EnabledToolRuntimes.Contains(';linux-x64;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=linux-x64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmstub\net10.0\linux-x64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmc\ikvmc.csproj" Condition="$(_EnabledToolRuntimes.Contains(';linux-arm;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=linux-arm</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmc\net10.0\linux-arm</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmstub\ikvmstub.csproj" Condition="$(_EnabledToolRuntimes.Contains(';linux-arm;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=linux-arm</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmstub\net10.0\linux-arm</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmc\ikvmc.csproj" Condition="$(_EnabledToolRuntimes.Contains(';linux-arm64;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=linux-arm64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmc\net10.0\linux-arm64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmstub\ikvmstub.csproj" Condition="$(_EnabledToolRuntimes.Contains(';linux-arm64;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=linux-arm64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmstub\net10.0\linux-arm64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmc\ikvmc.csproj" Condition="$(_EnabledToolRuntimes.Contains(';osx-x64;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=osx-x64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmc\net10.0\osx-x64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmstub\ikvmstub.csproj" Condition="$(_EnabledToolRuntimes.Contains(';osx-x64;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=osx-x64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmstub\net10.0\osx-x64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmc\ikvmc.csproj" Condition="$(_EnabledToolRuntimes.Contains(';osx-arm64;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=osx-arm64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmc\net10.0\osx-arm64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+                <PublishProjectReference Include="..\ikvmstub\ikvmstub.csproj" Condition="$(_EnabledToolRuntimes.Contains(';osx-arm64;'))">
+                    <SetTargetFramework>TargetFramework=net10.0</SetTargetFramework>
+                    <SetRuntimeIdentifier>RuntimeIdentifier=osx-arm64</SetRuntimeIdentifier>
+                    <PublishTargetPath>ikvmstub\net10.0\osx-arm64</PublishTargetPath>
+                    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+                </PublishProjectReference>
+            </ItemGroup>
+        </When>
+    </Choose>
+
+    <ItemGroup>
+        <None Update="IKVM.Tests.runsettings">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+    </ItemGroup>
+
+    <Import Project="$(MSBuildThisFileDirectory)..\..\IKVM.deps.targets" />
+    <Import Project="$(MSBuildThisFileDirectory)..\..\IKVM.refs.targets" />
+
+    <Import Sdk="MSTest.Sdk" Project="Sdk.targets" />
+    <Import Project="$(MSBuildThisFileDirectory)..\IKVM\buildTransitive\IKVM.targets" />
+    <Import Project="$(MSBuildThisFileDirectory)..\IKVM.MSBuild\buildTransitive\IKVM.MSBuild.targets" />
+</Project>

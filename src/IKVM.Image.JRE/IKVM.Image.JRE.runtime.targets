@@ -1,0 +1,103 @@
+<!--
+
+    IKVM.Image.JRE.runtime.targets
+    
+    Imported by the .runtime projects to extract IkvmImageItems for each RuntimeIdentifier and TFM.
+
+-->
+
+<Project>
+    <!-- Microsoft.Build.NoTargets does not provide this NuGet-pack query target. -->
+    <Target Name="GetPackageOutputPath" Returns="$(PackageOutputPath)" />
+
+    <PropertyGroup>
+        <MSBuildAllProjects>$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+        <SupportedImageTargetFrameworks Condition=" '$(SupportedImageTargetFrameworks)' == '' ">$(TargetFrameworks)</SupportedImageTargetFrameworks>
+        <SupportedImageTargetFrameworks>;$(SupportedImageTargetFrameworks);</SupportedImageTargetFrameworks>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="..\..\LICENSE.md" Pack="true" PackagePath="." />
+        <None Include="README.md" Pack="true" PackagePath="." />
+        <None Include="buildTransitive\**\*" Pack="true" PackagePath="buildTransitive\%(RecursiveDir)%(Filename)%(Extension)" />
+        <None Include="lib\**\*" Pack="true" PackagePath="lib\%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <IkvmImageItem Include="ikvm\any\**\*" TargetFramework="any" RuntimeIdentifier="$(ImageRuntimeIdentifier)" ImagePath="%(RecursiveDir)%(Filename)%(Extension)" Condition=" '$(ImageRuntimeIdentifier)' != '' " />
+        <IkvmImageItem Include="ikvm\net472\**\*" TargetFramework="net472" RuntimeIdentifier="$(ImageRuntimeIdentifier)" ImagePath="%(RecursiveDir)%(Filename)%(Extension)" Condition=" '$(ImageRuntimeIdentifier)' != '' " />
+        <IkvmImageItem Include="ikvm\net6.0\**\*" TargetFramework="net6.0" RuntimeIdentifier="$(ImageRuntimeIdentifier)" ImagePath="%(RecursiveDir)%(Filename)%(Extension)" Condition=" '$(ImageRuntimeIdentifier)' != '' " />
+        <IkvmImageItem Include="ikvm\net8.0\**\*" TargetFramework="net8.0" RuntimeIdentifier="$(ImageRuntimeIdentifier)" ImagePath="%(RecursiveDir)%(Filename)%(Extension)" Condition=" '$(ImageRuntimeIdentifier)' != '' " />
+    </ItemGroup>
+
+    <ItemGroup>
+        <BinProject Include="..\java\java.csproj" />
+        <BinProject Include="..\keytool\keytool.ikvmproj" />
+        <BinProject Include="..\orbd\orbd.ikvmproj" />
+        <BinProject Include="..\policytool\policytool.ikvmproj" />
+    </ItemGroup>
+
+    <ItemGroup Condition="$(_SupportedImageBinRuntimes.Contains(';$(ImageRuntimeIdentifier);')) And $(_EnabledImageBinRuntimes.Contains(';$(ImageRuntimeIdentifier);'))">
+        <PublishProjectReference Include="@(BinProject)" Condition="$(SupportedImageTargetFrameworks.Contains(';net472;'))">
+            <SetTargetFramework>TargetFramework=net472</SetTargetFramework>
+            <SetRuntimeIdentifier>RuntimeIdentifier=$(ImageRuntimeIdentifier)</SetRuntimeIdentifier>
+            <PublishItemGroup>PublishIkvmImageBinItem</PublishItemGroup>
+            <PublishItemMetadata>TargetFramework=net472;RuntimeIdentifier=$(ImageRuntimeIdentifier)</PublishItemMetadata>
+        </PublishProjectReference>
+        <PublishProjectReference Include="@(BinProject)" Condition="$(SupportedImageTargetFrameworks.Contains(';net6.0;'))">
+            <SetTargetFramework>TargetFramework=net6.0</SetTargetFramework>
+            <SetRuntimeIdentifier>RuntimeIdentifier=$(ImageRuntimeIdentifier)</SetRuntimeIdentifier>
+            <PublishItemGroup>PublishIkvmImageBinItem</PublishItemGroup>
+            <PublishItemMetadata>TargetFramework=net6.0;RuntimeIdentifier=$(ImageRuntimeIdentifier)</PublishItemMetadata>
+        </PublishProjectReference>
+        <PublishProjectReference Include="@(BinProject)" Condition="$(SupportedImageTargetFrameworks.Contains(';net8.0;'))">
+            <SetTargetFramework>TargetFramework=net8.0</SetTargetFramework>
+            <SetRuntimeIdentifier>RuntimeIdentifier=$(ImageRuntimeIdentifier)</SetRuntimeIdentifier>
+            <PublishItemGroup>PublishIkvmImageBinItem</PublishItemGroup>
+            <PublishItemMetadata>TargetFramework=net8.0;RuntimeIdentifier=$(ImageRuntimeIdentifier)</PublishItemMetadata>
+        </PublishProjectReference>
+    </ItemGroup>
+
+    <!-- The .NET 9+ SDK no longer provides the publish-internal targets used here. -->
+    <Target Name="CollectIkvmImageBinItems" BeforeTargets="ExpandIkvmImageItems" Condition=" '$(DesignTimeBuild)' != 'true' ">
+        <MSBuild Projects="@(PublishProjectReference)"
+                 Targets="%(PublishProjectReference.PublishItemGroup)"
+                 Properties="%(PublishProjectReference.SetTargetFramework);%(PublishProjectReference.SetRuntimeIdentifier);%(PublishProjectReference.PublishItemMetadata)"
+                 BuildInParallel="false"
+                 Condition="'@(PublishProjectReference)' != ''">
+            <Output TaskParameter="TargetOutputs" ItemName="PublishIkvmImageBinItem" />
+        </MSBuild>
+        <ItemGroup>
+            <IkvmImageItem Include="@(PublishIkvmImageBinItem)">
+                <ImagePath>bin\%(PublishIkvmImageBinItem.PublishItemPath)</ImagePath>
+            </IkvmImageItem>
+        </ItemGroup>
+    </Target>
+
+    <PropertyGroup>
+        <ExpandIkvmImageItemsDependsOn>
+            CollectIkvmImageBinItems;
+            $(ExpandIkvmImageItemsDependsOn);
+        </ExpandIkvmImageItemsDependsOn>
+    </PropertyGroup>
+
+    <Import Project="..\IKVM.Image\IKVM.Image.project.targets" />
+
+    <PropertyGroup>
+        <GenerateDependsOn>
+            $(GenerateDependsOn);
+        </GenerateDependsOn>
+    </PropertyGroup>
+
+    <Target Name="Generate" DependsOnTargets="$(GenerateDependsOn)" Condition=" '$(ImageRuntimeIdentifier)' != '' ">
+
+    </Target>
+
+    <PropertyGroup>
+        <ExpandIkvmImageItemsDependsOn>
+            Generate;
+            $(ExpandIkvmImageItemsDependsOn);
+        </ExpandIkvmImageItemsDependsOn>
+    </PropertyGroup>
+
+</Project>

@@ -1,0 +1,32 @@
+diff --git a/sun/java2d/windows/WindowsFlags.java b/sun/java2d/windows/WindowsFlags.java
+--- a/sun/java2d/windows/WindowsFlags.java
++++ b/sun/java2d/windows/WindowsFlags.java
+@@ -102,6 +102,12 @@
+     private static boolean oglEnabled;
+     private static boolean oglVerbose;
+     private static boolean offscreenSharingEnabled;
++
++    // The IKVM Windows AWT library reads these fields during initNativeFlags.
++    private static boolean accelReset;
++    private static boolean checkRegistry;
++    private static boolean disableRegistry;
++
+     private static boolean magPresent;
+     private static boolean setHighDPIAware;
+     // TODO: other flags, including nopixfmt
+diff --git a/java/awt/Font.java b/java/awt/Font.java
+--- a/java/awt/Font.java
++++ b/java/awt/Font.java
+@@ -490,6 +490,11 @@
+         }
+         return peer;
+     }
+-
++
++    // The IKVM Windows AWT library resolves this name from Font.initIDs.
++    private FontPeer getPeer() {
++        return getFontPeer();
++    }
++
+     /**
+      * Return the AttributeValues object associated with this

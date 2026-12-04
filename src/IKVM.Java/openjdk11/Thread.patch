@@ -1,0 +1,27 @@
+diff --git a/Thread.java b/Thread.java
+--- a/Thread.java
++++ b/Thread.java
+@@ -870,6 +870,23 @@
+                   long stackSize) {
+         init(group, target, name, stackSize);
+     }
++
++    /**
++     * Creates a thread and controls whether it receives inheritable thread-local values.
++     * @since 9
++     */
++    public Thread(ThreadGroup group, Runnable target, String name,
++                  long stackSize, boolean inheritThreadLocals) {
++        init(group, target, name, stackSize, null, inheritThreadLocals);
++    }
++
++    /**
++     * Hints that the current thread is spinning.
++     * @since 9
++     */
++    public static void onSpinWait() {
++        cli.System.Threading.Thread.SpinWait(1);
++    }
+
+     /**
+      * Causes this thread to begin execution; the Java Virtual Machine

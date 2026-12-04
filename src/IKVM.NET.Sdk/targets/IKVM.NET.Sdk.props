@@ -1,0 +1,47 @@
+<Project>
+    <PropertyGroup>
+        <MSBuildAllProjects>$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+        <UsingIkvmNetSdk>true</UsingIkvmNetSdk>
+    </PropertyGroup>
+
+    <Import Project="$(MSBuildThisFileDirectory)generated.props" Condition="Exists('$(MSBuildThisFileDirectory)generated.props')" />
+
+    <Import Project="$(CustomBeforeIkvmNetSdkProps)" Condition=" '$(CustomBeforeIkvmNetSdkProps)' != '' And Exists('$(CustomBeforeIkvmNetSdkProps)') " />
+
+    <PropertyGroup>
+        <DefaultProjectTypeGuid Condition=" '$(DefaultProjectTypeGuid)' == '' ">{DAEA77DE-8320-43BA-BA7C-EF5C12478AB5}</DefaultProjectTypeGuid>
+        <EnableDefaultItems>true</EnableDefaultItems>
+        <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+        <!--<DisableFastUpToDateCheck Condition=" '$(DisableFastUpToDateCheck)' == '' ">true</DisableFastUpToDateCheck>-->
+        <GenerateMSBuildEditorConfigFile Condition=" '$(GenerateMSBuildEditorConfigFile)' == ''" >false</GenerateMSBuildEditorConfigFile>
+        <WarningLevel Condition=" '$(WarningLevel)' == '' ">4</WarningLevel>
+        <DefineConstants Condition=" '$(DefineConstants)' != '' ">$(DefineConstants);</DefineConstants>
+        <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <Bootstrap Condition=" '$(Bootstrap)' == '' ">false</Bootstrap>
+        <NoCompilerStandardLib Condition=" '$(NoCompilerStandardLib)' == '' ">true</NoCompilerStandardLib>
+        <CompressResources Condition=" '$(CompressResources)' == '' ">true</CompressResources>
+        <StrictFinalFieldSemantics Condition=" '$(StrictFinalFieldSemantics)' == '' ">true</StrictFinalFieldSemantics>
+        <RemoveAssertions Condition=" '$(RemoveAssertions)' == '' ">true</RemoveAssertions>
+        <NoParameterReflection Condition=" '$(NoParameterReflection)' == '' ">true</NoParameterReflection>
+        <Static Condition=" '$(Static)' == '' ">false</Static>
+    </PropertyGroup>
+
+    <!-- Prompt Visual Studio to install the IKVM extension when this SDK is in use -->
+    <ItemGroup>
+        <VsixDependency Include="IKVM.VisualStudio.8bf8ccd4-363a-4a23-a857-b038314c2c9e">
+            <DisplayName>IKVM Extension for Visual Studio</DisplayName>
+            <MoreInfoUrl>https://marketplace.visualstudio.com/items?itemName=ikvm.ikvm</MoreInfoUrl>
+        </VsixDependency>
+    </ItemGroup>
+
+    <!-- language specific functionality -->
+    <Import Project="$(MSBuildThisFileDirectory)IKVM.NET.Sdk.Java.props" />
+    <Import Project="$(LanguageProps)" Condition="Exists('$(LanguageProps)')" />
+
+    <Import Sdk="Microsoft.NET.Sdk" Project="Sdk.props" Condition=" '$(MicrosoftCommonPropsHasBeenImported)' != 'true' " />
+
+    <Import Project="$(CustomAfterIkvmNetSdkProps)" Condition=" '$(CustomAfterIkvmNetSdkProps)' != '' And Exists('$(CustomAfterIkvmNetSdkProps)') " />
+</Project>
