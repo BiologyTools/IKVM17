@@ -49,11 +49,10 @@
 
             try
             {
-
+                var expiration = DateTime.UtcNow - TimeSpan.FromMinutes(MaxAge);
                 foreach (var file in dir.EnumerateFiles("*", SearchOption.AllDirectories))
                 {
-                    // skip if file access time was within maxage
-                    if (DateTime.UtcNow - file.LastWriteTimeUtc <= TimeSpan.FromMinutes(MaxAge))
+                    if (file.LastWriteTimeUtc >= expiration)
                         continue;
 
                     try
@@ -70,8 +69,8 @@
 
                 foreach (var path in dir.EnumerateDirectories("*", SearchOption.AllDirectories))
                 {
-                    // skip directory with contents
-                    if (path.EnumerateFileSystemInfos().Any())
+                    // A concurrent export can still be writing to a newly created staging directory.
+                    if (path.LastWriteTimeUtc >= expiration || path.EnumerateFileSystemInfos().Any())
                         continue;
 
                     try

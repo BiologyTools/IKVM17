@@ -1,0 +1,86 @@
+<Project>
+    <UsingTask TaskName="ApplyOpenJdkNativeEdits" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+            <Edits ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+            <OutputDirectory ParameterType="System.String" Required="true" />
+            <OriginalFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+            <PatchedFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System.Collections.Generic" />
+            <Using Namespace="System.IO" />
+            <Using Namespace="System.Linq" />
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                var originals = new List<ITaskItem>();
+                var patched = new List<ITaskItem>();
+                var pathComparer = Path.DirectorySeparatorChar == '\\' ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+                Directory.CreateDirectory(OutputDirectory);
+
+                foreach (var group in Edits.GroupBy(edit => edit.GetMetadata("FullPath"), pathComparer))
+                {
+                    var source = Sources.FirstOrDefault(item => pathComparer.Equals(item.GetMetadata("FullPath"), group.Key));
+                    if (source == null)
+                    {
+                        Log.LogError("Could not find OpenJDK source in the native build: {0}", group.Key);
+                        return false;
+                    }
+
+                    var content = File.ReadAllText(group.Key);
+                    foreach (var edit in group)
+                    {
+                        var before = edit.GetMetadata("OriginalText");
+                        if (before.Length == 0 || !content.Contains(before))
+                        {
+                            Log.LogError("Could not find the expected OpenJDK source text in {0}: {1}", group.Key, before);
+                            return false;
+                        }
+
+                        content = content.Replace(before, edit.GetMetadata("ReplacementText"));
+                    }
+
+                    var output = Path.GetFullPath(Path.Combine(OutputDirectory, Path.GetFileName(group.Key)));
+                    if (!File.Exists(output) || File.ReadAllText(output) != content)
+                    {
+                        var temporaryFile = output + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                        try
+                        {
+                            File.WriteAllText(temporaryFile, content);
+                            if (File.Exists(output))
+                                File.Replace(temporaryFile, output, null);
+                            else
+                                File.Move(temporaryFile, output);
+                        }
+                        catch (IOException) when (File.Exists(output) && File.ReadAllText(output) == content)
+                        {
+                            // Another build generated the same source.
+                        }
+                        finally
+                        {
+                            File.Delete(temporaryFile);
+                        }
+                    }
+
+                    originals.Add(source);
+                    patched.Add(new TaskItem(source) { ItemSpec = output });
+                }
+
+                OriginalFiles = originals.ToArray();
+                PatchedFiles = patched.ToArray();
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
+    <Target Name="PatchOpenJdkNativeSources" DependsOnTargets="$(PatchOpenJdkNativeSourcesDependsOn)" BeforeTargets="PrepareCompile" Condition=" '@(OpenJdkNativeEdit)' != '' ">
+        <ApplyOpenJdkNativeEdits Sources="@(Compile)" Edits="@(OpenJdkNativeEdit)" OutputDirectory="$(IntermediateOutputPath)openjdk">
+            <Output TaskParameter="OriginalFiles" ItemName="_OriginalOpenJdkNativeFiles" />
+            <Output TaskParameter="PatchedFiles" ItemName="_PatchedOpenJdkNativeFiles" />
+        </ApplyOpenJdkNativeEdits>
+        <ItemGroup>
+            <Compile Remove="@(_OriginalOpenJdkNativeFiles)" />
+            <Compile Include="@(_PatchedOpenJdkNativeFiles)" />
+            <IncludeDirectories Include="@(_OriginalOpenJdkNativeFiles->'%(RootDir)%(Directory)')" />
+            <FileWrites Include="@(_PatchedOpenJdkNativeFiles)" />
+        </ItemGroup>
+    </Target>
+</Project>

@@ -15,6 +15,7 @@
         <Verbose>true</Verbose>
         <DebugSymbols>true</DebugSymbols>
         <TargetIdentifiers>$(EnabledRuntimes)</TargetIdentifiers>
+        <AndroidApiLevel Condition=" '$(AndroidApiLevel)' == '' And $(TargetIdentifier.StartsWith('android-')) ">21</AndroidApiLevel>
         <TargetTriple Condition=" '$(TargetIdentifier)' == 'win-x64' ">x86_64-pc-windows-msvc</TargetTriple>
         <TargetTriple Condition=" '$(TargetIdentifier)' == 'win-x86' ">i686-pc-windows-msvc</TargetTriple>
         <TargetTriple Condition=" '$(TargetIdentifier)' == 'win-arm64' ">aarch64-pc-windows-msvc</TargetTriple>
@@ -26,9 +27,9 @@
         <TargetTriple Condition=" '$(TargetIdentifier)' == 'linux-musl-arm' ">arm-unknown-linux-musleabihf</TargetTriple>
         <TargetTriple Condition=" '$(TargetIdentifier)' == 'osx-x64' ">x86_64-apple-macosx</TargetTriple>
         <TargetTriple Condition=" '$(TargetIdentifier)' == 'osx-arm64' ">arm64-apple-macosx</TargetTriple>
-        <TargetTriple Condition=" '$(TargetIdentifier)' == 'android-x64' ">x86_64-linux-android</TargetTriple>
-        <TargetTriple Condition=" '$(TargetIdentifier)' == 'android-arm' ">arm-linux-androideabi</TargetTriple>
-        <TargetTriple Condition=" '$(TargetIdentifier)' == 'android-arm64' ">aarch64-linux-android</TargetTriple>
+        <TargetTriple Condition=" '$(TargetIdentifier)' == 'android-x64' ">x86_64-linux-android$(AndroidApiLevel)</TargetTriple>
+        <TargetTriple Condition=" '$(TargetIdentifier)' == 'android-arm' ">armv7a-linux-androideabi$(AndroidApiLevel)</TargetTriple>
+        <TargetTriple Condition=" '$(TargetIdentifier)' == 'android-arm64' ">aarch64-linux-android$(AndroidApiLevel)</TargetTriple>
     </PropertyGroup>
 
     <ItemGroup>

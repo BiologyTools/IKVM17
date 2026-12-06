@@ -172,8 +172,22 @@ public class JoinPathsAndFiles : Task
             GetLibNioItems;
             $(CompileDependsOn);
         </CompileDependsOn>
+        <PatchOpenJdkNativeSourcesDependsOn>GetLibNioItems</PatchOpenJdkNativeSourcesDependsOn>
     </PropertyGroup>
 
+    <!-- Bionic's group lookups use thread-local storage. The _r variants require API 24. -->
+    <ItemGroup Condition="$(TargetIdentifier.StartsWith('android-')) And '$(AndroidApiLevel)' &lt; '24'">
+        <OpenJdkNativeEdit Include="$(OpenJdkDir)jdk\src\solaris\native\sun\nio\fs\UnixNativeDispatcher.c">
+            <OriginalText>RESTARTABLE(getgrgid_r((gid_t)gid, &amp;grent, grbuf, (size_t)buflen, &amp;g), res);</OriginalText>
+            <ReplacementText>RESTARTABLE_RETURN_PTR(getgrgid((gid_t)gid), g);</ReplacementText>
+        </OpenJdkNativeEdit>
+        <OpenJdkNativeEdit Include="$(OpenJdkDir)jdk\src\solaris\native\sun\nio\fs\UnixNativeDispatcher.c">
+            <OriginalText>RESTARTABLE(getgrnam_r(name, &amp;grent, grbuf, (size_t)buflen, &amp;g), res);</OriginalText>
+            <ReplacementText>RESTARTABLE_RETURN_PTR(getgrnam(name), g);</ReplacementText>
+        </OpenJdkNativeEdit>
+    </ItemGroup>
+
     <Import Sdk="IKVM.Clang.Sdk" Project="Sdk.targets" />
+    <Import Project="..\IKVM.Java\IKVM.Java.native.targets" />
     <Import Project="$(MSBuildThisFileDirectory)..\..\targets\openjdk.lib.targets" />
 </Project>

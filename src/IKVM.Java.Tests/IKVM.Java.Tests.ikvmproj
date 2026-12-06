@@ -25,4 +25,13 @@
     <Import Project="$(MSBuildThisFileDirectory)..\IKVM.NET.Sdk\Sdk\Sdk.targets" />
     <Import Project="$(MSBuildThisFileDirectory)..\IKVM\buildTransitive\IKVM.targets" />
     <Import Project="$(MSBuildThisFileDirectory)..\IKVM.MSBuild\buildTransitive\IKVM.MSBuild.targets" />
+
+    <!-- These test-host implementation assemblies are needed at run time, but the Java tests do not reference their types. -->
+    <Target Name="HideTestHostAssembliesFromJava" BeforeTargets="ResolveReferenceExports">
+        <ItemGroup>
+            <ReferencePathWithRefAssemblies Update="@(ReferencePathWithRefAssemblies)"
+                Condition=" '%(Filename)' == 'Microsoft.TestPlatform.CrossPlatEngine' Or '%(Filename)' == 'Microsoft.VisualStudio.TestPlatform.Common' "
+                HideFromJava="true" />
+        </ItemGroup>
+    </Target>
 </Project>

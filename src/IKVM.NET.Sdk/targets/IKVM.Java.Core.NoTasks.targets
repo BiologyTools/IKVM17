@@ -134,14 +134,13 @@ Value = b.ToString();
             <_ReferenceExportLibrary Include="%(ReferenceExport.Libraries)" />
         </ItemGroup>
 
-        <!-- Use an invocation-specific stage path so concurrent MSBuild nodes never share a JAR. -->
+        <!-- Keep incomplete exports in the project intermediate directory, outside the shared cache. -->
         <ItemGroup>
             <ReferenceExport Update="@(ReferenceExport)">
-                <StagePath>$([System.IO.Path]::Combine($([System.IO.Path]::GetDirectoryName('%(ReferenceExport.CachePath)')), '$(_ExportReferenceStageSuffix)', '%(ReferenceExport.Filename).jar'))</StagePath>
+                <StagePath>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IkvmExportStageDir)', '%(ReferenceExport.IkvmIdentity)', '$(_ExportReferenceStageSuffix)', '%(ReferenceExport.Filename).jar'))</StagePath>
             </ReferenceExport>
         </ItemGroup>
-        <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('%(ReferenceExport.StagePath)'))" />
-        <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('%(ReferenceExport.CachePath)'))" />
+        <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('%(ReferenceExport.StagePath)'))" Condition="!Exists('%(ReferenceExport.CachePath)')" />
 
         <ItemGroup>
             <_IkvmExporterArgs Remove="@(_IkvmExporterArgs)" />
@@ -161,9 +160,11 @@ Value = b.ToString();
         <Message Text="$(IkvmExporterExec) @(_IkvmExporterArgs, ' ')" Condition="!Exists('%(ReferenceExport.CachePath)')" />
         <Exec Command="$(IkvmExporterExec) @(_IkvmExporterArgs, ' ')" Condition="!Exists('%(ReferenceExport.CachePath)')" IgnoreStandardErrorWarningFormat="true" />
         <Error Text="ikvmstub did not produce expected export '%(ReferenceExport.StagePath)'." Condition="!Exists('%(ReferenceExport.CachePath)') And !Exists('%(ReferenceExport.StagePath)')" />
+        <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('%(ReferenceExport.CachePath)'))" Condition="!Exists('%(ReferenceExport.CachePath)')" />
         <Copy SourceFiles="%(ReferenceExport.StagePath)" DestinationFiles="%(ReferenceExport.CachePath).$(_ExportReferenceTempSuffix)" OverwriteReadOnlyFiles="true" UseHardlinksIfPossible="true" Retries="$(CopyRetryCount)" RetryDelayMilliseconds="$(CopyRetryDelayMilliseconds)" Condition="!Exists('%(ReferenceExport.CachePath)') And Exists('%(ReferenceExport.StagePath)')" />
         <Move SourceFiles="%(ReferenceExport.CachePath).$(_ExportReferenceTempSuffix)" DestinationFiles="%(ReferenceExport.CachePath)" OverwriteReadOnlyFiles="true" Condition="!Exists('%(ReferenceExport.CachePath)') And Exists('%(ReferenceExport.CachePath).$(_ExportReferenceTempSuffix)')" />
         <Touch Files="%(ReferenceExport.CachePath)" ForceTouch="true" Condition="Exists('%(ReferenceExport.CachePath)')" />
+        <Delete Files="%(ReferenceExport.StagePath);%(ReferenceExport.CachePath).$(_ExportReferenceTempSuffix)" Condition="Exists('%(ReferenceExport.CachePath)')" />
 
         <ItemGroup>
             <FileWrites Include="%(ReferenceExport.StagePath)" />

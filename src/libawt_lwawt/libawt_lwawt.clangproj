@@ -174,7 +174,27 @@ public class JoinPathsAndFiles : Task
             UpdateLibLWAwtItems;
             $(CompileDependsOn);
         </CompileDependsOn>
+        <PatchOpenJdkNativeSourcesDependsOn>UpdateLibLWAwtItems</PatchOpenJdkNativeSourcesDependsOn>
     </PropertyGroup>
+    <ItemGroup Condition="$(TargetIdentifier.StartsWith('osx-'))">
+        <OpenJdkNativeEdit Include="$(OpenJdkDir)jdk\src\macosx\native\sun\awt\JavaComponentAccessibility.m">
+            <OriginalText>AWTView *view = fView;</OriginalText>
+            <ReplacementText>NSView *view = fView;</ReplacementText>
+        </OpenJdkNativeEdit>
+        <OpenJdkNativeEdit Include="$(OpenJdkDir)jdk\src\macosx\native\sun\font\AWTFont.m">
+            <OriginalText>[allFonts addObject:name];</OriginalText>
+            <ReplacementText>[allFonts addObject:(NSString *)name];</ReplacementText>
+        </OpenJdkNativeEdit>
+        <OpenJdkNativeEdit Include="$(OpenJdkDir)jdk\src\macosx\native\sun\font\AWTFont.m">
+            <OriginalText>[fontFamilyTable setObject:family forKey:name];</OriginalText>
+            <ReplacementText>[fontFamilyTable setObject:(NSString *)family forKey:(NSString *)name];</ReplacementText>
+        </OpenJdkNativeEdit>
+        <OpenJdkNativeEdit Include="$(OpenJdkDir)jdk\src\macosx\native\sun\font\AWTFont.m">
+            <OriginalText>JNFNSToJavaString(env, fontname)</OriginalText>
+            <ReplacementText>JNFNSToJavaString(env, (NSString *)fontname)</ReplacementText>
+        </OpenJdkNativeEdit>
+    </ItemGroup>
     <Import Sdk="IKVM.Clang.Sdk" Project="Sdk.targets" />
+    <Import Project="..\IKVM.Java\IKVM.Java.native.targets" />
     <Import Project="$(MSBuildThisFileDirectory)..\..\targets\openjdk.lib.targets" />
 </Project>

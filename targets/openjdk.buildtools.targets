@@ -65,7 +65,8 @@
         <JdkBuildToolsResource Include="$(OpenJdkDir)jaxws\src\share\jaf_classes\com\sun\activation\registries\**\*.properties" ResourcePath="%(RecursiveDir)%(Filename)%(Extension)" />
     </ItemGroup>
 
-    <Target Name="JdkBuildToolsResponseFile" DependsOnTargets="ResolveJavaToolsJar" Inputs="$(MSBuildThisFileFullPath);@(JdkBuildToolsSource)" Outputs="$(JdkBuildToolsResponseFile)">
+    <Target Name="JdkBuildToolsResponseFile" DependsOnTargets="ResolveJavaToolsJar">
+        <Error Text="No OpenJDK build-tool sources found under $(OpenJdkDir). Initialize the OpenJDK submodule before building." Condition="'@(JdkBuildToolsSource)' == ''" />
         <Error Text="Could not locate either tools.jar or the JDK module support needed for OpenJDK build tools." Condition=" '$(JavaToolsJarPath)' == '' And '$(JavaToolsModuleName)' == '' " />
         <Error Text="tools.jar could not be located at '$(JavaToolsJarPath)'." Condition="'$(JavaToolsJarPath)' != '' And !Exists('$(JavaToolsJarPath)')" />
 

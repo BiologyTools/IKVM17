@@ -1253,13 +1253,12 @@ File.WriteAllLines(Path, File.ReadAllLines(Path).TakeWhile(i => i.Contains("#BIN
             <_Bin Remove="@(_Bin)" />
             <_Bin Include="$(OpenJdkDir)jdk\src\share\classes\java\nio\%(_GenBufferCommand.Template)-bin.java.template" />
             <_Tmp Remove="@(_Tmp)" />
-            <_Tmp Include="$(BufferOutputPath)java\nio\%(_GenBufferCommand.Identity).java.tmp" />
+            <_Tmp Include="$(BufferOutputPath)java\nio\%(_GenBufferCommand.Identity).java.$([System.Guid]::NewGuid().ToString('N')).tmp" />
             <_Dst Remove="@(_Dst)" />
             <_Dst Include="$(BufferOutputPath)java\nio\%(_GenBufferCommand.Identity).java" />
         </ItemGroup>
 
         <MakeDir Directories="$(BufferOutputPath)java\nio\" />
-        <Delete Files="@(_Tmp)" />
         <Message Text="$(JavaExec) -cp $(JdkBuildToolsOutputPath) build.tools.spp.Spp %(_GenBufferCommand.CMD) &lt; @(_Src) &gt; @(_Tmp)" />
         <Exec Command="$(JavaExec) -cp $(JdkBuildToolsOutputPath) build.tools.spp.Spp %(_GenBufferCommand.CMD) &lt; @(_Src) &gt; @(_Tmp)" />
 
@@ -1366,16 +1365,14 @@ File.WriteAllLines(Path, File.ReadAllLines(Path).TakeWhile(i => i.Contains("#BIN
             <_Src Remove="@(_Src)" />
             <_Src Include="%(AwtIcons.Identity)" />
             <_DataTmp Remove="@(_DataTmp)" />
-            <_DataTmp Include="$(IconsOutputPath)sun\awt\%(AwtIcons.ClassName).data.tmp" />
+            <_DataTmp Include="$(IconsOutputPath)sun\awt\%(AwtIcons.ClassName).data.$([System.Guid]::NewGuid().ToString('N')).tmp" />
             <_Tmp Remove="@(_Tmp)" />
-            <_Tmp Include="$(IconsOutputPath)sun\awt\%(AwtIcons.ClassName).java.tmp" />
+            <_Tmp Include="$(IconsOutputPath)sun\awt\%(AwtIcons.ClassName).java.$([System.Guid]::NewGuid().ToString('N')).tmp" />
             <_Dst Remove="@(_Dst)" />
             <_Dst Include="$(IconsOutputPath)sun\awt\%(AwtIcons.ClassName).java" />
         </ItemGroup>
 
         <MakeDir Directories="$(IconsOutputPath)sun\awt\" />
-        <Delete Files="@(_DataTmp)" Condition="Exists('@(_DataTmp)')" />
-        <Delete Files="@(_Tmp)" Condition="Exists('@(_Tmp)')" />
         <WriteLinesToFile Lines="package sun.awt%3b" File="@(_Tmp)" />
         <WriteLinesToFile Lines="public class %(AwtIcons.ClassName) {" File="@(_Tmp)" />
         <WriteLinesToFile Lines="public static int[] %(AwtIcons.ShortName) = {" File="@(_Tmp)" />
@@ -1387,6 +1384,7 @@ File.WriteAllLines(Path, File.ReadAllLines(Path).TakeWhile(i => i.Contains("#BIN
         <WriteLinesToFile Lines="}%3b" File="@(_Tmp)" />
         <WriteLinesToFile Lines="}" File="@(_Tmp)" />
         <Move SourceFiles="@(_Tmp)" DestinationFiles="@(_Dst)" OverwriteReadOnlyFiles="true" />
+        <Delete Files="@(_DataTmp)" />
 
         <ItemGroup>
             <_IconDataLines Remove="@(_IconDataLines)" />

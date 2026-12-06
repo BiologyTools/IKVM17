@@ -178,8 +178,18 @@ public class JoinPathsAndFiles : Task
             UpdateLibJavaItems;
             $(CompileDependsOn);
         </CompileDependsOn>
+        <PatchOpenJdkNativeSourcesDependsOn>UpdateLibJavaItems</PatchOpenJdkNativeSourcesDependsOn>
     </PropertyGroup>
 
+    <!-- Android uses UTF-8. Bionic only exposes nl_langinfo from API 26. -->
+    <ItemGroup Condition="$(TargetIdentifier.StartsWith('android-'))">
+        <OpenJdkNativeEdit Include="$(OpenJdkDir)jdk\src\solaris\native\java\lang\java_props_md.c">
+            <OriginalText>p = nl_langinfo(CODESET);</OriginalText>
+            <ReplacementText>p = "UTF-8";</ReplacementText>
+        </OpenJdkNativeEdit>
+    </ItemGroup>
+
     <Import Sdk="IKVM.Clang.Sdk" Project="Sdk.targets" />
+    <Import Project="..\IKVM.Java\IKVM.Java.native.targets" />
     <Import Project="$(MSBuildThisFileDirectory)..\..\targets\openjdk.lib.targets" />
 </Project>

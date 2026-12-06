@@ -89,7 +89,7 @@ namespace IKVM.Tools.Exporter
         /// <param name="commandOptions"></param>
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        static Task ExecuteAsync(ExportCommandOptions commandOptions, CancellationToken cancellationToken)
+        static Task<int> ExecuteAsync(ExportCommandOptions commandOptions, CancellationToken cancellationToken)
         {
             if (commandOptions is null)
                 throw new ArgumentNullException(nameof(commandOptions));
@@ -238,7 +238,7 @@ namespace IKVM.Tools.Exporter
         /// </summary>
         /// <param name="context"></param>
         /// <returns></returns>
-        Task ExecuteImplAsync(InvocationContext context)
+        async Task ExecuteImplAsync(InvocationContext context)
         {
             if (context is null)
                 throw new ArgumentNullException(nameof(context));
@@ -262,7 +262,7 @@ namespace IKVM.Tools.Exporter
                 Log = context.ParseResult.GetValueForOption(logOption)
             };
 
-            return ExecuteAsync(options, context.GetCancellationToken());
+            context.ExitCode = await ExecuteAsync(options, context.GetCancellationToken());
         }
 
     }

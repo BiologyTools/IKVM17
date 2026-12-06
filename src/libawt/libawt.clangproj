@@ -273,8 +273,22 @@ public class JoinPathsAndFiles : Task
             GetLibAwtItems;
             $(CompileDependsOn);
         </CompileDependsOn>
+        <PatchOpenJdkNativeSourcesDependsOn>GetLibAwtItems</PatchOpenJdkNativeSourcesDependsOn>
     </PropertyGroup>
 
+    <!-- The Unix ColorData field uses int; the Windows field uses long. -->
+    <ItemGroup Condition=" '$(TargetIdentifier)' != '' And !$(TargetIdentifier.StartsWith('win-')) ">
+        <OpenJdkNativeEdit Include="$(OpenJdkDir)jdk\src\share\native\sun\awt\image\dither.c">
+            <OriginalText>long *inverse;</OriginalText>
+            <ReplacementText>int *inverse;</ReplacementText>
+        </OpenJdkNativeEdit>
+        <OpenJdkNativeEdit Include="$(OpenJdkDir)jdk\src\share\native\sun\awt\image\dither.c">
+            <OriginalText>calloc(256, sizeof(long))</OriginalText>
+            <ReplacementText>calloc(256, sizeof(*inverse))</ReplacementText>
+        </OpenJdkNativeEdit>
+    </ItemGroup>
+
     <Import Sdk="IKVM.Clang.Sdk" Project="Sdk.targets" />
+    <Import Project="..\IKVM.Java\IKVM.Java.native.targets" />
     <Import Project="$(MSBuildThisFileDirectory)..\..\targets\openjdk.lib.targets" />
 </Project>

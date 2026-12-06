@@ -8,9 +8,10 @@
     </PropertyGroup>
 
     <PropertyGroup Condition=" '$(TargetFramework)' == 'net472' ">
-        <PlatformTarget Condition=" '$(RuntimeIdentifier)' != 'win-arm64' ">x64</PlatformTarget>
-        <PlatformTarget Condition=" '$(RuntimeIdentifier)' == 'win-arm64' ">arm64</PlatformTarget>
         <RuntimeIdentifier Condition=" '$(RuntimeIdentifier)' == '' ">win-x64</RuntimeIdentifier>
+        <PlatformTarget>AnyCPU</PlatformTarget>
+        <PlatformTarget Condition=" '$(RuntimeIdentifier)' == 'win-x64' ">x64</PlatformTarget>
+        <PlatformTarget Condition=" '$(RuntimeIdentifier)' == 'win-arm64' ">arm64</PlatformTarget>
         <Prefer32Bit>false</Prefer32Bit>
     </PropertyGroup>
 

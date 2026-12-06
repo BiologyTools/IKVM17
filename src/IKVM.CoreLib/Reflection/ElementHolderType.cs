@@ -21,6 +21,8 @@
   jeroen@frijters.net
   
 */
+using System;
+
 using IKVM.Reflection.Emit;
 
 namespace IKVM.Reflection
@@ -81,6 +83,17 @@ namespace IKVM.Reflection
         public sealed override Type GetElementType()
         {
             return elementType;
+        }
+
+        public sealed override __MethodImplMap __GetMethodImplMap()
+        {
+            // Array, pointer, and by-ref types are synthesized from signatures and have no MethodImpl rows.
+            return new __MethodImplMap
+            {
+                TargetType = this,
+                MethodBodies = Array.Empty<MethodInfo>(),
+                MethodDeclarations = Array.Empty<MethodInfo[]>(),
+            };
         }
 
         public sealed override Module Module

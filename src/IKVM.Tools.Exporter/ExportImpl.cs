@@ -388,9 +388,8 @@ namespace IKVM.Tools.Exporter
 
                         try
                         {
-                            rc = ProcessClass(c);
-                            if (rc != 0)
-                                return rc;
+                            if (ProcessClass(c) != 0)
+                                return 1;
 
                             WriteClass(c);
                         }
@@ -399,11 +398,11 @@ namespace IKVM.Tools.Exporter
                             if (options.ContinueOnError)
                             {
                                 rc = 1;
-                                Console.WriteLine(x);
+                                Console.WriteLine($"Could not export '{c.Name}': {x}");
                             }
                             else
                             {
-                                throw;
+                                throw new InvalidOperationException($"Could not export '{c.Name}': {x.Message}", x);
                             }
                         }
                     }

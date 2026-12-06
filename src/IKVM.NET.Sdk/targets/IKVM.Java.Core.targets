@@ -54,7 +54,8 @@
             </_ReferenceExport>
         </ItemGroup>
 
-        <IkvmReferenceExportItemPrepare StateFile="$(_IkvmReferenceExportItemPrepareStateFile)" Items="@(_ReferenceExport)" ToolVersion="$(IkvmVersion)" ToolFramework="$(IkvmToolFramework)" References="@(ReferencePathWithRefAssemblies)">
+        <!-- Both build modes share the cache. Older command-line exports may have placed incomplete JARs in it. -->
+        <IkvmReferenceExportItemPrepare StateFile="$(_IkvmReferenceExportItemPrepareStateFile)" Items="@(_ReferenceExport)" ToolVersion="$(IkvmVersion)-checked-export-1" ToolFramework="$(IkvmToolFramework)" References="@(ReferencePathWithRefAssemblies)">
             <Output TaskParameter="Items" ItemName="__ReferenceExport" />
         </IkvmReferenceExportItemPrepare>
 
@@ -172,10 +173,10 @@ Files = files.ToArray();
 		</CompileJavaDependsOn>
     </PropertyGroup>
 
-    <Target Name="CompileJava" DependsOnTargets="$(CompileJavaDependsOn)">
+    <Target Name="CompileJava" DependsOnTargets="$(CompileJavaDependsOn)" Condition=" '$(SkipCompilerExecution)' != 'true' And '$(DesignTimeBuild)' != 'true' ">
         <ItemGroup>
             <Convert Include="$(ClassOutputPath)**\*.class" />
-            <Header Include="$(HeaderOutputPath)**\*.h)" />
+            <Header Include="$(HeaderOutputPath)**\*.h" />
         </ItemGroup>
     </Target>
 
@@ -227,7 +228,7 @@ Files = files.ToArray();
         </CoreCompileDependsOn>
     </PropertyGroup>
 
-    <Target Name="CoreCompile" DependsOnTargets="$(CoreCompileDependsOn)">
+    <Target Name="CoreCompile" DependsOnTargets="$(CoreCompileDependsOn)" Condition=" '$(SkipCompilerExecution)' != 'true' And '$(DesignTimeBuild)' != 'true' ">
         
     </Target>
 

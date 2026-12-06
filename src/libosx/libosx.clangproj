@@ -24,6 +24,13 @@
         <Compile Include="$(OpenJdkDir)jdk\src\macosx\native\apple\security\*.m" />
         <Compile Include="$(OpenJdkDir)jdk\src\macosx\native\apple\launcher\*.m" />
     </ItemGroup>
+    <ItemGroup Condition="$(TargetIdentifier.StartsWith('osx-'))">
+        <OpenJdkNativeEdit Include="$(OpenJdkDir)jdk\src\macosx\native\apple\security\KeystoreImpl.m">
+            <OriginalText>SecExternalItemType dataType</OriginalText>
+            <ReplacementText>SecExternalFormat dataType</ReplacementText>
+        </OpenJdkNativeEdit>
+    </ItemGroup>
     <Import Sdk="IKVM.Clang.Sdk" Project="Sdk.targets" />
+    <Import Project="..\IKVM.Java\IKVM.Java.native.targets" />
     <Import Project="$(MSBuildThisFileDirectory)..\..\targets\openjdk.lib.targets" />
 </Project>

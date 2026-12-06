@@ -8,7 +8,7 @@ namespace ikvmstub
     public static class Program
     {
 
-        public static Task Main(string[] args)
+        public static Task<int> Main(string[] args)
         {
             return ExportTool.InvokeAsync(args);
         }
