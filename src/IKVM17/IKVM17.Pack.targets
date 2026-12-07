@@ -5,6 +5,10 @@
         <_Ikvm17Payload Include="linux-arm64" Root="$(PkgIKVM17_runtime_linux-arm64)" Shim="libikvm.so" Compiler="ikvmc" />
         <_Ikvm17Payload Include="osx-x64" Root="$(PkgIKVM17_runtime_osx-x64)" Shim="libikvm.dylib" Compiler="ikvmc" />
         <_Ikvm17Payload Include="osx-arm64" Root="$(PkgIKVM17_runtime_osx-arm64)" Shim="libikvm.dylib" Compiler="ikvmc" />
+        <!-- Local payloads use the same per-RID layout as the runtime packages. -->
+        <_Ikvm17Payload Update="@(_Ikvm17Payload)" Condition=" '$(IkvmBootstrapPayloadDirectory)' != '' ">
+            <Root>$([MSBuild]::NormalizeDirectory('$(IkvmBootstrapPayloadDirectory)', '%(Identity)'))</Root>
+        </_Ikvm17Payload>
     </ItemGroup>
 
     <!-- Batch once per runtime so both image and compiler keep their own relative paths. -->

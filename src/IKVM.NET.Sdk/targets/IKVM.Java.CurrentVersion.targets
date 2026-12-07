@@ -98,7 +98,8 @@
     </Target>
 
     <PropertyGroup>
-        <_GetJavaTargetPathDependsOn Condition=" '$(BuildProjectReferences)' != 'false' ">CompileJava</_GetJavaTargetPathDependsOn>
+        <!-- Visual Studio requests output metadata separately from the project build. -->
+        <_GetJavaTargetPathDependsOn Condition=" '$(BuildProjectReferences)' != 'false' And '$(BuildingInsideVisualStudio)' != 'true' ">CompileJava</_GetJavaTargetPathDependsOn>
     </PropertyGroup>
 
     <!-- Includes the original compilation outputs along with the target path. Allows consumers of the project to directly access the compiled results. -->

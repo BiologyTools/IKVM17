@@ -1,0 +1,18 @@
+<Project>
+    <!-- The SDK's dependency manifest inputs do not include changes in resolved copy-local references. -->
+    <Target Name="TrackToolDependencyReferences" BeforeTargets="GenerateBuildDependencyFile"
+            DependsOnTargets="ResolveReferences"
+            Condition=" '$(GenerateDependencyFile)' == 'true' And '$(DesignTimeBuild)' != 'true' ">
+        <PropertyGroup>
+            <_ToolDependencyReferencesFile>$(IntermediateOutputPath)$(MSBuildProjectName).deps.references</_ToolDependencyReferencesFile>
+        </PropertyGroup>
+        <WriteLinesToFile File="$(_ToolDependencyReferencesFile)" Lines="@(ReferenceCopyLocalPaths->'%(FullPath)')"
+                          Overwrite="true" WriteOnlyWhenDifferent="true" />
+        <PropertyGroup>
+            <MSBuildAllProjects>$(MSBuildAllProjects);$(_ToolDependencyReferencesFile)</MSBuildAllProjects>
+        </PropertyGroup>
+        <ItemGroup>
+            <FileWrites Include="$(_ToolDependencyReferencesFile)" />
+        </ItemGroup>
+    </Target>
+</Project>

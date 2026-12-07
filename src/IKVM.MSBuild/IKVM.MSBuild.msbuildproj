@@ -19,14 +19,15 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PublishProjectReference Include="..\IKVM.MSBuild.Tasks\IKVM.MSBuild.Tasks.csproj">
+        <!-- These nested publishes must build their own project references, even when the caller is Visual Studio. -->
+        <PublishProjectReference Include="..\IKVM.MSBuild.Tasks\IKVM.MSBuild.Tasks.csproj" UndefineProperties="BuildingInsideVisualStudio">
             <SetTargetFramework>TargetFramework=net472</SetTargetFramework>
             <PublishTargetPath Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net472'))">tasks</PublishTargetPath>
             <CopyToOutputDirectory Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net472'))">PreserveNewest</CopyToOutputDirectory>
             <PublishPackagePath>tasks\net472</PublishPackagePath>
             <Pack>true</Pack>
         </PublishProjectReference>
-        <PublishProjectReference Include="..\IKVM.MSBuild.Tasks\IKVM.MSBuild.Tasks.csproj">
+        <PublishProjectReference Include="..\IKVM.MSBuild.Tasks\IKVM.MSBuild.Tasks.csproj" UndefineProperties="BuildingInsideVisualStudio">
             <SetTargetFramework>TargetFramework=net6.0</SetTargetFramework>
             <PublishTargetPath Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net6.0'))">tasks</PublishTargetPath>
             <CopyToOutputDirectory Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net6.0'))">PreserveNewest</CopyToOutputDirectory>

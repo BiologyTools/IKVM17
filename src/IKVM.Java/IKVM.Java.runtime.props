@@ -21,6 +21,8 @@
 
     <PropertyGroup Condition=" '$(TargetFramework)' != '' And '$(IkvmJavaRuntimeIdentifier)' != '' ">
         <!-- Keep distinct Java runtime variants from sharing the same obj/bin trees. -->
+        <BaseIntermediateOutputPath Condition=" '$(BaseIntermediateOutputPath)' == '' ">obj\</BaseIntermediateOutputPath>
+        <BaseOutputPath Condition=" '$(BaseOutputPath)' == '' ">bin\</BaseOutputPath>
         <IntermediateOutputPath>$(BaseIntermediateOutputPath)$(IkvmJavaRuntimeIdentifier)\$(Configuration)\</IntermediateOutputPath>
         <OutputPath>$(BaseOutputPath)$(IkvmJavaRuntimeIdentifier)\$(Configuration)\</OutputPath>
     </PropertyGroup>

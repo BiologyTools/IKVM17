@@ -3,14 +3,22 @@
         <TargetFramework>net8.0</TargetFramework>
         <PackageId Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">IKVM17</PackageId>
         <PackageId Condition=" '$(IkvmBootstrapRuntimeIdentifier)' != '' ">IKVM17.runtime.$(IkvmBootstrapRuntimeIdentifier)</PackageId>
-        <IkvmBootstrapRuntimePackageVersion Condition=" '$(IkvmBootstrapRuntimePackageVersion)' == '' ">8.15.5-java17.5</IkvmBootstrapRuntimePackageVersion>
-        <PackageVersion Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">8.15.5-java17.6</PackageVersion>
+        <IkvmBootstrapRuntimePackageVersion Condition=" '$(IkvmBootstrapRuntimePackageVersion)' == '' ">8.16.0</IkvmBootstrapRuntimePackageVersion>
+        <PackageVersion Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">8.16.0</PackageVersion>
         <PackageVersion Condition=" '$(IkvmBootstrapRuntimeIdentifier)' != '' ">$(IkvmBootstrapRuntimePackageVersion)</PackageVersion>
-        <Description Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">IKVM OpenJDK 17 bootstrap runtime and compiler for .NET.</Description>
+        <Description Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">Experimental OpenJDK 17 runtime and Java bytecode compiler for .NET 8 and later.</Description>
         <Description Condition=" '$(IkvmBootstrapRuntimeIdentifier)' != '' ">IKVM OpenJDK 17 bootstrap runtime and compiler for $(IkvmBootstrapRuntimeIdentifier).</Description>
+        <PackageTags>java17;ikvm</PackageTags>
+        <PackageReleaseNotes Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' "><![CDATA[
+IKVM17 8.16.0 is a preview of Java 17 on .NET 8 and later. Use IkvmReference to compile Java 17 JARs, including multi-release JARs, and call their public Java classes from C#.
+
+The package bundles OpenJDK 17 runtime images, native libraries and ikvmc for Windows x64, Linux x64 and ARM64, and macOS x64 and ARM64. MSBuild selects the compiler for the build host and stages the runtime for the application target. The bundled compiler requires .NET 10 on Linux and macOS build hosts.
+
+The Java 17 runtime images and compiler payloads come from the existing preview, with the managed CoreLib reflection fix for synthesized array, pointer, and by-ref types. Applications that use JavaFX or additional JNI libraries need their own compatibility testing.
+        ]]></PackageReleaseNotes>
         <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageProjectUrl>https://github.com/BiologyTools/ikvm</PackageProjectUrl>
+        <PackageProjectUrl>https://github.com/BiologyTools/IKVM17</PackageProjectUrl>
         <RepositoryUrl>$(PackageProjectUrl)</RepositoryUrl>
         <IncludeBuildOutput>false</IncludeBuildOutput>
         <IncludeSymbols>false</IncludeSymbols>
@@ -35,7 +43,8 @@
     <ItemGroup Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">
         <!-- These packages supply files at pack time. The resulting package contains their payloads. -->
         <PackageReference Include="IKVM17.runtime.win-x64;IKVM17.runtime.linux-x64;IKVM17.runtime.linux-arm64;IKVM17.runtime.osx-x64;IKVM17.runtime.osx-arm64"
-                          Version="[$(IkvmBootstrapRuntimePackageVersion)]" PrivateAssets="all" ExcludeAssets="all" GeneratePathProperty="true" />
+                          Version="[$(IkvmBootstrapRuntimePackageVersion)]" PrivateAssets="all" ExcludeAssets="all" GeneratePathProperty="true"
+                          Condition=" '$(IkvmBootstrapPayloadDirectory)' == '' " />
         <None Update="lib\net8.0\_._" Pack="true" PackagePath="lib/net8.0/_._" />
         <None Include="buildTransitive\IKVM17.Package.targets" Pack="true" PackagePath="buildTransitive/IKVM17.targets" />
     </ItemGroup>

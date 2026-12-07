@@ -20,4 +20,5 @@
     </ItemGroup>
 
     <Import Project="$(MSBuildThisFileDirectory)..\..\IKVM.deps.targets" />
+    <Import Project="..\IKVM.Tools.Core\IKVM.ToolDeps.targets" />
 </Project>

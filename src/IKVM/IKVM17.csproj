@@ -5,12 +5,16 @@
         <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
         <PackageReadmeFile>README.md</PackageReadmeFile>
 		<Authors>Erik Repo; Jerome Haltom; Shad Storhaug;</Authors>
-        <PackageId>IKVM11</PackageId>
-        <Description>Java SE 11 Virtual Machine for .NET</Description>
-		<PackageTags>java11;ikvm</PackageTags>
-		<PackageReleaseNotes>This release restores the complete IKVM11 runtime on Intel and Apple Silicon Macs and fixes native Java AWT initialization for embedded ImageJ dialogs. Includes IKVM.Java.dll, IKVM.Runtime.dll, and IKVM.CoreLib.dll for .NET 6 and .NET 8 or later on macOS. Bundles the corrected AWT libraries with the JNI_OnLoad initializer. MSBuild automatically copies the libraries for the target Mac architecture into the IKVM runtime image.</PackageReleaseNotes>
-		<Version>8.15.5</Version>
-		<PackageVersion>8.15.5</PackageVersion>
+        <PackageId>IKVM17</PackageId>
+        <Description>Java SE 17 Virtual Machine for .NET</Description>
+		<PackageTags>java17;ikvm</PackageTags>
+		<PackageReleaseNotes>
+		- Use MSBuild’s IkvmReference to compile Java 17 JARs, including multi-release JARs, and call their public Java classes from C#. 
+		- The package bundles OpenJDK 17 runtime images, native libraries, and ikvmc for Windows x64, Linux x64 and ARM64, and macOS x64 and ARM64.
+		- The bundled compiler requires .NET 10 on Linux and macOS build hosts.
+        - Fixes reflection over synthesized array, pointer, and by-reference types in IKVM.CoreLib.</PackageReleaseNotes>
+		<Version>8.16.0</Version>
+		<PackageVersion>8.16.0</PackageVersion>
 		<PackageProjectUrl>https://github.com/BiologyTools/ikvm</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/BiologyTools/ikvm</RepositoryUrl>
         <IncludeBuildOutput>false</IncludeBuildOutput>

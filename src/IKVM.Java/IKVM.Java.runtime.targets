@@ -15,6 +15,21 @@
     <Import Project="$(MSBuildThisFileDirectory)..\..\IKVM.deps.targets" />
     <Import Project="$(MSBuildThisFileDirectory)..\..\targets\openjdk.buildtools.targets" />
 
+    <!-- Visual Studio resolves project output paths even when a solution rebuild has removed those outputs. -->
+    <Target Name="BuildMissingBootstrapRuntimeReference" AfterTargets="ResolveProjectReferences"
+            Condition=" '$(BuildingInsideVisualStudio)' == 'true' And '$(BuildProjectReferences)' != 'false' And '$(DesignTimeBuild)' != 'true' And '$(SkipCompilerExecution)' != 'true' ">
+        <ItemGroup>
+            <_MissingBootstrapRuntimeReference Include="@(_ResolvedProjectReferencePaths)"
+                Condition=" '%(_ResolvedProjectReferencePaths.IsIkvmRuntimeAssembly)' == 'true' And
+                            (!Exists('%(_ResolvedProjectReferencePaths.FullPath)') Or
+                             ('%(_ResolvedProjectReferencePaths.ReferenceAssembly)' != '' And !Exists('%(_ResolvedProjectReferencePaths.ReferenceAssembly)'))) " />
+        </ItemGroup>
+        <MSBuild Projects="@(_MSBuildProjectReferenceExistent)" Targets="Build"
+                 Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration);%(_MSBuildProjectReferenceExistent.SetPlatform);%(_MSBuildProjectReferenceExistent.SetTargetFramework);BuildingInsideVisualStudio=false"
+                 RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove);$(_GlobalPropertiesToRemoveFromProjectReferences)"
+                 Condition=" '@(_MissingBootstrapRuntimeReference)' != '' And '%(_MSBuildProjectReferenceExistent.IsIkvmRuntimeAssembly)' == 'true' And '%(_MSBuildProjectReferenceExistent.BuildReference)' == 'true' " />
+    </Target>
+
     <Target Name="FindJdk">
         <FindJdk Family="11">
             <Output TaskParameter="JdkPath" PropertyName="JdkPath" />
