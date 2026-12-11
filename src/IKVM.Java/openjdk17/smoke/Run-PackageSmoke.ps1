@@ -91,7 +91,7 @@ TrustStore17Smoke.main(args);
 System.Console.WriteLine("Java 17 NuGet smoke OK");
 '@ | Set-Content -LiteralPath "$work/Program.cs"
 
-$restore = @('restore', $project, '--packages', "$work/packages", "-p:RestoreAdditionalProjectSources=$($consumerPackage.DirectoryName)")
+$restore = @('restore', $project, '--packages', "$work/packages", '-p:WarningsAsErrors=NU1603', "-p:RestoreAdditionalProjectSources=$($consumerPackage.DirectoryName)")
 if ($config) { $restore += '--configfile', $config }
 & dotnet @restore
 if ($LASTEXITCODE -ne 0) { throw 'Could not restore the Java 17 package consumer.' }

@@ -13,6 +13,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# JavaFX's desktop renderer uses sun.misc.Unsafe from jdk.unsupported.
+if ($JdkFeatureVersion -eq 17 -and $AdditionalModules -contains 'java.desktop' -and $AdditionalModules -notcontains 'jdk.unsupported') {
+    $AdditionalModules += 'jdk.unsupported'
+}
+
 if ($AdditionalModules.Count -ne 0 -and $JdkFeatureVersion -ne 17) {
     throw 'Additional bootstrap modules require OpenJDK 17.'
 }

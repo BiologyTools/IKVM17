@@ -18,9 +18,9 @@
 		<PackageProjectUrl>https://github.com/BiologyTools/ikvm</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/BiologyTools/ikvm</RepositoryUrl>
         <IncludeBuildOutput>false</IncludeBuildOutput>
+		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
         <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.config</AllowedOutputExtensionsInPackageBuildOutputFolder>
         <NoWarn>NU5118</NoWarn>
-		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
         <ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
         <PackIkvmJava>true</PackIkvmJava>
 	    <PackIkvmLibs>true</PackIkvmLibs>

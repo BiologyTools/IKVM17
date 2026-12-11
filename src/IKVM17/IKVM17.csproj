@@ -4,13 +4,15 @@
         <PackageId Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">IKVM17</PackageId>
         <PackageId Condition=" '$(IkvmBootstrapRuntimeIdentifier)' != '' ">IKVM17.runtime.$(IkvmBootstrapRuntimeIdentifier)</PackageId>
         <IkvmBootstrapRuntimePackageVersion Condition=" '$(IkvmBootstrapRuntimePackageVersion)' == '' ">8.16.0</IkvmBootstrapRuntimePackageVersion>
-        <PackageVersion Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">8.16.0</PackageVersion>
+        <PackageVersion Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">8.16.1</PackageVersion>
         <PackageVersion Condition=" '$(IkvmBootstrapRuntimeIdentifier)' != '' ">$(IkvmBootstrapRuntimePackageVersion)</PackageVersion>
         <Description Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">Experimental OpenJDK 17 runtime and Java bytecode compiler for .NET 8 and later.</Description>
         <Description Condition=" '$(IkvmBootstrapRuntimeIdentifier)' != '' ">IKVM OpenJDK 17 bootstrap runtime and compiler for $(IkvmBootstrapRuntimeIdentifier).</Description>
         <PackageTags>java17;ikvm</PackageTags>
         <PackageReleaseNotes Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' "><![CDATA[
-IKVM17 8.16.0 is a preview of Java 17 on .NET 8 and later. Use IkvmReference to compile Java 17 JARs, including multi-release JARs, and call their public Java classes from C#.
+IKVM17 is a preview of Java 17 on .NET 8 and later. Use IkvmReference to compile Java 17 JARs, including multi-release JARs, and call their public Java classes from C#.
+
+Version 8.16.1 fixes the NuGet dependency warnings from the alternate 8.16.0 build. It uses IKVM.MSBuild 8.15.0 from NuGet.org and includes the Java 17 runtime images.
 
 The package bundles OpenJDK 17 runtime images, native libraries and ikvmc for Windows x64, Linux x64 and ARM64, and macOS x64 and ARM64. MSBuild selects the compiler for the build host and stages the runtime for the application target. The bundled compiler requires .NET 10 on Linux and macOS build hosts.
 
@@ -24,7 +26,7 @@ The Java 17 runtime images and compiler payloads come from the existing preview,
         <IncludeSymbols>false</IncludeSymbols>
         <UseIkvmTasks>true</UseIkvmTasks>
         <UseIkvmToolReferences>false</UseIkvmToolReferences>
-        <IkvmBootstrapMSBuildVersion Condition=" '$(IkvmBootstrapMSBuildVersion)' == '' ">8.15.1</IkvmBootstrapMSBuildVersion>
+        <IkvmBootstrapMSBuildVersion Condition=" '$(IkvmBootstrapMSBuildVersion)' == '' ">8.15.0</IkvmBootstrapMSBuildVersion>
         <_IkvmBootstrapShim>libikvm.so</_IkvmBootstrapShim>
         <_IkvmBootstrapShim Condition=" $(IkvmBootstrapRuntimeIdentifier.StartsWith('win-')) ">ikvm.dll</_IkvmBootstrapShim>
         <_IkvmBootstrapShim Condition=" $(IkvmBootstrapRuntimeIdentifier.StartsWith('osx-')) ">libikvm.dylib</_IkvmBootstrapShim>
