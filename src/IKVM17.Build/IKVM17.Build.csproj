@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IkvmJava17Output Condition=" '$(IkvmJava17Output)' == '' ">$(MSBuildThisFileDirectory)bin\$(Configuration)\java17</IkvmJava17Output>
+    <IkvmJava17PackageVersion Condition=" '$(IkvmJava17PackageVersion)' == '' ">8.16.2-local</IkvmJava17PackageVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- These are bootstrap inputs, not references of the resulting Java 17 application. -->
+    <ProjectReference Include="..\IKVM.Runtime\IKVM.Runtime.csproj" ReferenceOutputAssembly="false" SetTargetFramework="TargetFramework=net8.0" />
+    <ProjectReference Include="..\IKVM.Runtime-ref\IKVM.Runtime-ref.csproj" ReferenceOutputAssembly="false" SetTargetFramework="TargetFramework=net8.0" />
+    <ProjectReference Include="..\ikvmc\ikvmc.csproj" ReferenceOutputAssembly="false" SetTargetFramework="TargetFramework=net10.0" AdditionalProperties="RuntimeIdentifier=win-x64;SelfContained=false;PublishReadyToRun=false" />
+    <ProjectReference Include="..\IKVM.Java.runtime.win\IKVM.Java.runtime.win.ikvmproj" ReferenceOutputAssembly="false" SetTargetFramework="TargetFramework=net8.0" SkipGetTargetFrameworkProperties="true" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <_Java17Input Include="..\IKVM.Java\openjdk17\**\*;..\IKVM.Java\openjdk11\Build-Bootstrap.ps1;..\IKVM.Java\local\**\*.java;..\IKVM17\*.csproj;..\IKVM17\buildTransitive\*" />
+    <_Java17Input Include="..\IKVM.Runtime\bin\$(Configuration)\net8.0\IKVM.Runtime.dll;..\IKVM.Runtime\bin\$(Configuration)\net8.0\IKVM.CoreLib.dll;..\IKVM.Runtime-ref\bin\$(Configuration)\net8.0\IKVM.Runtime.dll;..\ikvmc\bin\$(Configuration)\net10.0\win-x64\ikvmc.exe;..\ikvmc\bin\$(Configuration)\net10.0\win-x64\IKVM.Tools.Importer.dll" />
+  </ItemGroup>
+  <Target Name="BuildJava17Distribution" AfterTargets="Build" Inputs="@(_Java17Input)" Outputs="$(IkvmJava17Output)\latest-distribution.txt;$(IkvmJava17Output)\packages\IKVM17.runtime.win-x64.$(IkvmJava17PackageVersion).nupkg">
+    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildThisFileDirectory)..\IKVM.Java\openjdk17\Build-DefaultJava17.ps1&quot; -Configuration &quot;$(Configuration)&quot; -OutputDirectory &quot;$(IkvmJava17Output)&quot; -PackageVersion &quot;$(IkvmJava17PackageVersion)&quot;" />
+  </Target>
+</Project>

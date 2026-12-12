@@ -33,6 +33,21 @@ namespace IKVM.Java.Externs.jdk.@internal.loader
 #endif
         }
 
+        public static void unload(string name, bool isBuiltin, bool isJni, long handle)
+        {
+#if FIRST_PASS
+            throw new NotImplementedException();
+#else
+            if (isBuiltin || handle == 0)
+                return;
+
+            if (isJni)
+                JNINativeLoader.UnloadLibrary(handle);
+            else
+                LibJvm.Instance.JVM_UnloadLibrary((nint)handle);
+#endif
+        }
+
         public static long findEntry0(long handle, string name)
         {
 #if FIRST_PASS

@@ -23,6 +23,7 @@
 */
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
 
 using IKVM.CoreLib.Diagnostics;
@@ -43,6 +44,21 @@ namespace IKVM.Runtime.JNI
 
         public static readonly object SyncRoot = new object();
         static readonly List<nint> loaded = new();
+        static readonly Dictionary<nint, NativeLibraryOwner> loadedOwners = new();
+
+        sealed class NativeLibraryOwner
+        {
+            public readonly string FileName;
+            public readonly WeakReference<RuntimeJavaType> Type;
+            public readonly WeakReference<RuntimeClassLoader> Loader;
+
+            public NativeLibraryOwner(string filename, RuntimeJavaType type)
+            {
+                FileName = Path.GetFileName(filename);
+                Type = new WeakReference<RuntimeJavaType>(type);
+                Loader = new WeakReference<RuntimeClassLoader>(type.ClassLoader);
+            }
+        }
 
         /// <summary>
         /// Initiates a load of the given JNI library by the specified class loader.
@@ -132,6 +148,7 @@ namespace IKVM.Runtime.JNI
 
                     // record addition of native library
                     loaded.Add(p);
+                    loadedOwners.Add(p, new NativeLibraryOwner(filename, fromClass));
                     fromClass.ClassLoader.RegisterNativeLibrary(p);
                     return p;
                 }
@@ -149,12 +166,48 @@ namespace IKVM.Runtime.JNI
             }
         }
 
+        internal static bool TryUnloadLibrary(string fileName)
+        {
+            var comparison = RuntimeUtil.IsWindows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            lock (SyncRoot)
+            {
+                nint handle = 0;
+                foreach (var entry in loadedOwners)
+                {
+                    if (string.Equals(entry.Value.FileName, fileName, comparison))
+                    {
+                        handle = entry.Key;
+                        break;
+                    }
+                }
+                if (handle == 0)
+                    return false;
+
+                UnloadLibrary((long)handle);
+                return true;
+            }
+        }
         /// <summary>
-        /// Initiates an unload of the given native library for the specified class loader.
+        /// Unloads a JNI library using the class recorded when it was loaded.
         /// </summary>
-        /// <param name="handle"></param>
-        /// <param name="loader"></param>
-        public static void UnloadLibrary(long handle, RuntimeJavaType fromClass)
+        public static void UnloadLibrary(long handle)
+        {
+            lock (SyncRoot)
+            {
+                if (loadedOwners.TryGetValue((nint)handle, out var owner))
+                {
+                    owner.Type.TryGetTarget(out var fromClass);
+                    owner.Loader.TryGetTarget(out var loader);
+                    UnloadLibraryCore(handle, fromClass, loader);
+                }
+            }
+        }
+
+        /// <summary>Unloads a JNI library belonging to the specified class.</summary>
+        public static void UnloadLibrary(long handle, RuntimeJavaType fromClass) =>
+            UnloadLibraryCore(handle, fromClass, fromClass.ClassLoader);
+
+        static void UnloadLibraryCore(long handle, RuntimeJavaType fromClass, RuntimeClassLoader loader)
         {
             var p = (nint)handle;
 
@@ -170,7 +223,8 @@ namespace IKVM.Runtime.JNI
                         JVM.Context.Diagnostics.GenericJniInfo($"Calling JNI_OnUnload on: handle = 0x{handle:X}");
 
                         var f = new JNIFrame();
-                        var w = f.Enter(ikvm.@internal.CallerID.create(fromClass.ClassObject, fromClass.ClassObject.getClassLoader()));
+                        var callerID = fromClass == null ? null : ikvm.@internal.CallerID.create(fromClass.ClassObject, fromClass.ClassObject.getClassLoader());
+                        var w = f.Enter(callerID);
                         try
                         {
                             Marshal.GetDelegateForFunctionPointer<JNI_OnUnloadFunc>(onunload)(JavaVM.pJavaVM, null);
@@ -188,7 +242,8 @@ namespace IKVM.Runtime.JNI
 
                 // remove record of native library
                 loaded.Remove(p);
-                fromClass.ClassLoader.UnregisterNativeLibrary(p);
+                loadedOwners.Remove(p);
+                loader?.UnregisterNativeLibrary(p);
                 LibJvm.Instance.JVM_UnloadLibrary(p);
             }
         }

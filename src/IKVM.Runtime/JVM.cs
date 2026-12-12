@@ -34,6 +34,26 @@ namespace IKVM.Runtime
 #endif
 
         /// <summary>
+        /// Releases a JNI library owned by IKVM after the application has stopped all use of it.
+        /// </summary>
+        /// <remarks>
+        /// This is intended for final process shutdown, after all threads, objects, and callbacks
+        /// using the library have stopped. The Java class loader may still consider the library
+        /// loaded, so it must not be used or reloaded afterwards.
+        /// </remarks>
+        /// <param name="fileName">The native library file name, including its platform extension.</param>
+        /// <returns>True if an IKVM-owned JNI library was released; otherwise false.</returns>
+        public static bool TryUnloadNativeLibraryForShutdown(string fileName)
+        {
+            if (string.IsNullOrEmpty(fileName) || System.IO.Path.GetFileName(fileName) != fileName)
+                throw new ArgumentException("Supply a native library file name without a path.", nameof(fileName));
+#if FIRST_PASS || IMPORTER || EXPORTER
+            throw new NotImplementedException();
+#else
+            return JNI.JNINativeLoader.TryUnloadLibrary(fileName);
+#endif
+        }
+        /// <summary>
         /// Ensures the JVM is initialized.
         /// </summary>
         internal static void Init()
