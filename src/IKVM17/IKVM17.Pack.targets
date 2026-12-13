@@ -1,10 +1,10 @@
 <Project>
     <ItemGroup>
-        <_Ikvm17Payload Include="win-x64" Root="$(PkgIKVM17_runtime_win-x64)" Shim="ikvm.dll" Compiler="ikvmc.exe" />
-        <_Ikvm17Payload Include="linux-x64" Root="$(PkgIKVM17_runtime_linux-x64)" Shim="libikvm.so" Compiler="ikvmc" />
-        <_Ikvm17Payload Include="linux-arm64" Root="$(PkgIKVM17_runtime_linux-arm64)" Shim="libikvm.so" Compiler="ikvmc" />
-        <_Ikvm17Payload Include="osx-x64" Root="$(PkgIKVM17_runtime_osx-x64)" Shim="libikvm.dylib" Compiler="ikvmc" />
-        <_Ikvm17Payload Include="osx-arm64" Root="$(PkgIKVM17_runtime_osx-arm64)" Shim="libikvm.dylib" Compiler="ikvmc" />
+        <_Ikvm17Payload Include="win-x64" Condition=" '$(IkvmBootstrapOperatingSystem)' == '' Or '$(IkvmBootstrapOperatingSystem)' == 'Windows' " Root="$(PkgIKVM17_runtime_win-x64)" Shim="ikvm.dll" Compiler="ikvmc.exe" />
+        <_Ikvm17Payload Include="linux-x64" Condition=" '$(IkvmBootstrapOperatingSystem)' == '' Or '$(IkvmBootstrapOperatingSystem)' == 'Linux' " Root="$(PkgIKVM17_runtime_linux-x64)" Shim="libikvm.so" Compiler="ikvmc" />
+        <_Ikvm17Payload Include="linux-arm64" Condition=" '$(IkvmBootstrapOperatingSystem)' == '' Or '$(IkvmBootstrapOperatingSystem)' == 'Linux' " Root="$(PkgIKVM17_runtime_linux-arm64)" Shim="libikvm.so" Compiler="ikvmc" />
+        <_Ikvm17Payload Include="osx-x64" Condition=" '$(IkvmBootstrapOperatingSystem)' == '' Or '$(IkvmBootstrapOperatingSystem)' == 'macOS' " Root="$(PkgIKVM17_runtime_osx-x64)" Shim="libikvm.dylib" Compiler="ikvmc" />
+        <_Ikvm17Payload Include="osx-arm64" Condition=" '$(IkvmBootstrapOperatingSystem)' == '' Or '$(IkvmBootstrapOperatingSystem)' == 'macOS' " Root="$(PkgIKVM17_runtime_osx-arm64)" Shim="libikvm.dylib" Compiler="ikvmc" />
         <!-- Local payloads use the same per-RID layout as the runtime packages. -->
         <_Ikvm17Payload Update="@(_Ikvm17Payload)" Condition=" '$(IkvmBootstrapPayloadDirectory)' != '' ">
             <Root>$([MSBuild]::NormalizeDirectory('$(IkvmBootstrapPayloadDirectory)', '%(Identity)'))</Root>

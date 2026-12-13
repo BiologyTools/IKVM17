@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFramework>net8.0</TargetFramework>
-        <PackageId Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">IKVM17</PackageId>
+        <PackageId Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' And '$(IkvmBootstrapOperatingSystem)' == '' ">IKVM17</PackageId>
+        <PackageId Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' And '$(IkvmBootstrapOperatingSystem)' != '' ">IKVM17.$(IkvmBootstrapOperatingSystem)</PackageId>
         <PackageId Condition=" '$(IkvmBootstrapRuntimeIdentifier)' != '' ">IKVM17.runtime.$(IkvmBootstrapRuntimeIdentifier)</PackageId>
         <IkvmBootstrapRuntimePackageVersion Condition=" '$(IkvmBootstrapRuntimePackageVersion)' == '' ">8.16.0</IkvmBootstrapRuntimePackageVersion>
         <PackageVersion Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' ">8.16.1</PackageVersion>
@@ -19,7 +20,8 @@ The package bundles OpenJDK 17 runtime images, native libraries and ikvmc for Wi
 The Java 17 runtime images and compiler payloads come from the existing preview, with the managed CoreLib reflection fix for synthesized array, pointer, and by-ref types. Applications that use JavaFX or additional JNI libraries need their own compatibility testing.
         ]]></PackageReleaseNotes>
         <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
-        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageReadmeFile Condition=" '$(IkvmBootstrapOperatingSystem)' == '' ">README.md</PackageReadmeFile>
+        <PackageReadmeFile Condition=" '$(IkvmBootstrapOperatingSystem)' != '' ">IKVM17.Platform.README.md</PackageReadmeFile>
         <PackageProjectUrl>https://github.com/BiologyTools/IKVM17</PackageProjectUrl>
         <RepositoryUrl>$(PackageProjectUrl)</RepositoryUrl>
         <IncludeBuildOutput>false</IncludeBuildOutput>
@@ -37,7 +39,8 @@ The Java 17 runtime images and compiler payloads come from the existing preview,
     <ItemGroup>
         <PackageReference Include="IKVM.MSBuild" Version="[$(IkvmBootstrapMSBuildVersion)]" />
         <None Include="..\..\LICENSE.md" Pack="true" PackagePath="." />
-        <None Include="..\..\README.md" Pack="true" PackagePath="." />
+        <None Include="..\..\README.md" Pack="true" PackagePath="." Condition=" '$(IkvmBootstrapOperatingSystem)' == '' " />
+        <None Include="IKVM17.Platform.README.md" Pack="true" PackagePath="." Condition=" '$(IkvmBootstrapOperatingSystem)' != '' " />
         <None Include="buildTransitive\IKVM17.props" Pack="true" PackagePath="buildTransitive/$(PackageId).props" />
         <None Include="..\IKVM\buildTransitive\IKVM.props;..\IKVM\buildTransitive\IKVM.targets;..\IKVM\buildTransitive\IKVM.IkvmReference.*" Pack="true" PackagePath="buildTransitive/" />
     </ItemGroup>
@@ -48,7 +51,7 @@ The Java 17 runtime images and compiler payloads come from the existing preview,
                           Version="[$(IkvmBootstrapRuntimePackageVersion)]" PrivateAssets="all" ExcludeAssets="all" GeneratePathProperty="true"
                           Condition=" '$(IkvmBootstrapPayloadDirectory)' == '' " />
         <None Update="lib\net8.0\_._" Pack="true" PackagePath="lib/net8.0/_._" />
-        <None Include="buildTransitive\IKVM17.Package.targets" Pack="true" PackagePath="buildTransitive/IKVM17.targets" />
+        <None Include="buildTransitive\IKVM17.Package.targets" Pack="true" PackagePath="buildTransitive/$(PackageId).targets" />
     </ItemGroup>
 
     <ItemGroup Condition=" '$(IkvmBootstrapRuntimeIdentifier)' != '' ">
@@ -66,6 +69,8 @@ The Java 17 runtime images and compiler payloads come from the existing preview,
     </ItemGroup>
 
     <Target Name="ValidateIkvmBootstrapPackage" BeforeTargets="_GetPackageFiles">
+        <Error Condition=" '$(IkvmBootstrapOperatingSystem)' != '' And '$(IkvmBootstrapOperatingSystem)' != 'Windows' And '$(IkvmBootstrapOperatingSystem)' != 'Linux' And '$(IkvmBootstrapOperatingSystem)' != 'macOS' " Text="IkvmBootstrapOperatingSystem must be Windows, Linux, or macOS." />
+        <Error Condition=" '$(IkvmBootstrapOperatingSystem)' != '' And '$(IkvmBootstrapRuntimeIdentifier)' != '' " Text="Choose either an operating system package or a single runtime package." />
         <Error Condition=" '$(IkvmBootstrapRuntimeIdentifier)' == '' And '$(IkvmBootstrapDistribution)' != '' " Text="Set IkvmBootstrapRuntimeIdentifier to the runtime identifier of the staged distribution." />
     </Target>
 

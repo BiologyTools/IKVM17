@@ -16,7 +16,7 @@
     </ItemGroup>
 
     <Target Name="ValidateIkvm17PackageRuntime" BeforeTargets="PrepareForBuild" Condition=" '$(TargetFramework)' != '' ">
-        <Error Condition=" !Exists('$(_Ikvm17RuntimeDirectory)\IKVM.CoreLib.dll') " Text="IKVM17 has no runtime for '$(_Ikvm17TargetRid)'. Supported runtime identifiers are win-x64, linux-x64, linux-arm64, osx-x64, and osx-arm64." />
+        <Error Condition=" !Exists('$(_Ikvm17RuntimeDirectory)\IKVM.CoreLib.dll') " Text="This IKVM17 package does not contain runtime '$(_Ikvm17TargetRid)'. Use the matching platform package or set RuntimeIdentifier." />
     </Target>
 
     <Target Name="SelectIkvm17Compiler" BeforeTargets="_CompileIkvmReferences" Condition=" '@(IkvmReferenceItem)' != '' ">
