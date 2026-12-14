@@ -1,12 +1,12 @@
-# Doxygen configuration for the IKVM11 source distribution.
+# Doxygen configuration for the IKVM17 source distribution.
 #
 # This configuration follows the HTML-focused BioLib template, adapted for
-# the IKVM11 C# projects and the repository's Markdown user documentation.
+# the IKVM17 C# projects and the repository's Markdown user documentation.
 
 DOXYFILE_ENCODING      = UTF-8
-PROJECT_NAME           = IKVM11
-PROJECT_NUMBER         = 11
-PROJECT_BRIEF          = "Java SE 11 Virtual Machine for .NET"
+PROJECT_NAME           = IKVM17
+PROJECT_NUMBER         = 17
+PROJECT_BRIEF          = "Java SE 17 Virtual Machine for .NET"
 PROJECT_LOGO           =
 PROJECT_ICON           =
 
@@ -26,10 +26,12 @@ MARKDOWN_SUPPORT       = YES
 TOC_INCLUDE_HEADINGS   = 5
 AUTOLINK_SUPPORT       = YES
 
-# IKVM11's public API is primarily C#. Include its core runtime, class-library,
+# IKVM17's public API is primarily C#. Include its core runtime, class-library,
 # extension, and tool implementations, plus the user guides.
 INPUT                  = README.md \
                          doc \
+                         src/IKVM17 \
+                         src/IKVM17.Build \
                          src/IKVM.CoreLib \
                          src/IKVM.Runtime \
                          src/IKVM.Java \
